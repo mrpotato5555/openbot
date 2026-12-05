@@ -10,6 +10,7 @@ import {
   decodeAgentBrowserProfile,
   decodeAgentBuiltinMemorySettings,
   decodeAgentDefaultsOverview,
+  decodeAgentEmailSettings,
   decodeAgentMemorySourceSettings,
   decodeAgentPlanCardSettings,
   decodeAgentSpeedSettings,
@@ -36,6 +37,7 @@ import {
   parseUpdateAgentBrowserProfileInput,
   parseUpdateAgentBuiltinMemoryInput,
   parseUpdateAgentDefaultsInput,
+  parseUpdateAgentEmailInput,
   parseUpdateAgentFastModeInput,
   parseUpdateAgentHostSettingsInput,
   parseUpdateAgentMemorySourceInput,
@@ -54,6 +56,7 @@ import {
   AGENT_BUILTIN_MEMORY_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-builtin-memory-v1";
 import { AGENT_DEFAULTS_CAPABILITY, AGENT_DEFAULTS_ROUTES } from "@openbot/contracts/team-protocol/agent-defaults-v1";
+import { AGENT_EMAIL_CAPABILITY, AGENT_EMAIL_ROUTES } from "@openbot/contracts/team-protocol/agent-email-v1";
 import {
   AGENT_FAST_MODE_CAPABILITY,
   AGENT_FAST_MODE_ROUTES,
@@ -217,6 +220,10 @@ export function agentAdminIpcHandlers({
       updateAgentBackupModels: scopedHandler(parseUpdateAgentBackupModelsInput, {
         local: (input) => runCauseEffect(hostSettings.updateBackupModels(input)),
         remote: (input, serverId) => remoteBackupModels(serverId, AGENT_BACKUP_MODELS_ROUTES.update, input),
+      }),
+      updateAgentEmail: scopedHandler(parseUpdateAgentEmailInput, {
+        local: (input) => runCauseEffect(hostSettings.updateEmail(input)),
+        remote: (input, serverId) => remoteEmail(serverId, AGENT_EMAIL_ROUTES.update, input),
       }),
       getAgentNewChat: scopedHandler((value) => requireString(value, "agentId"), {
         local: (agentId) => hostSettings.readNewChat(agentId),
@@ -446,6 +453,12 @@ export function agentAdminIpcHandlers({
     return runCauseEffect(
       remoteServers.request(serverId, path, decodeAgentBackupModelSettings, { method: "POST", body }),
     );
+  }
+
+  function remoteEmail(serverId: string, path: string, body: unknown) {
+    if (!remoteServers.supportsCapability(serverId, AGENT_EMAIL_CAPABILITY))
+      throw new Error(sourceText("error.team.agentSettingsUnsupported"));
+    return runCauseEffect(remoteServers.request(serverId, path, decodeAgentEmailSettings, { method: "POST", body }));
   }
 
   function remoteBrowserProfiles<A>(serverId: string, path: string, body: unknown, decode: ResponseDecoder<A>) {

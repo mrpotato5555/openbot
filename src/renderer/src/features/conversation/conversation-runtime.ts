@@ -3,6 +3,7 @@ import type {
   AgentSessionSettings,
   AskSideQuestionInput,
   AttachmentSummary,
+  EmailAccount,
   FilePreview,
   NearWalletDesktopApi,
   OpenBotDesktopApi,
@@ -125,6 +126,7 @@ export interface ConversationRuntime {
         skills: AgentSkillCalls;
         sharedTables: SharedTableCalls;
         agentTemplates: AgentTemplatePublishCalls;
+        emailAccounts: () => Promise<readonly EmailAccount[]>;
         eventRoutines?: EventRoutinesApi | undefined;
         memorySource?: AgentMemorySourceApi | undefined;
         sessionSettings?:

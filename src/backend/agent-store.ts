@@ -823,6 +823,11 @@ export class AgentStore {
         if (!isProviderAccountId(input.providerAccountId)) throw new Error("Invalid provider account.");
         next.providerAccountId = input.providerAccountId;
       }
+      if (input.emailAccountId === null) delete next.emailAccountId;
+      else if (input.emailAccountId !== undefined) {
+        if (!isUuidV4(input.emailAccountId)) throw new Error("Invalid mailbox.");
+        next.emailAccountId = input.emailAccountId;
+      }
       if (input.busyMessageMode === null) delete next.busyMessageMode;
       else if (input.busyMessageMode !== undefined) {
         if (!isBusyMessageMode(input.busyMessageMode)) throw new Error("Invalid busy message mode.");
@@ -913,6 +918,7 @@ export class AgentStore {
       if (next.busyMessageMode === undefined) delete agent.busyMessageMode;
       if (next.taskLimit === undefined) delete agent.taskLimit;
       if (next.providerAccountId === undefined) delete agent.providerAccountId;
+      if (next.emailAccountId === undefined) delete agent.emailAccountId;
       if (next.backupModels === undefined) delete agent.backupModels;
       if (next.additionalFolders === undefined) delete agent.additionalFolders;
       if (next.excludedFolders === undefined) delete agent.excludedFolders;
