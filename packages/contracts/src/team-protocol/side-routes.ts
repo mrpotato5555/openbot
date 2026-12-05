@@ -2,6 +2,7 @@ import { withAgentTaskUiBlocks } from "./agent-task-ui-blocks-v1";
 import { ATTACHMENT_PREVIEW_CODEC, isAttachmentPreviewRoute } from "./attachment-preview-v1";
 import { isChannelAttentionRoute, withChannelAttention } from "./channel-attention-v1";
 import { withChannelBrowser, withChannelDraftBrowser } from "./channel-browser-v1";
+import { withChannelDraftEmail, withChannelEmail } from "./channel-email-v1";
 import { withChannelDraftIsolation, withChannelIsolation } from "./channel-isolation-v1";
 import {
   channelPictureRoute,
@@ -33,6 +34,7 @@ export interface TeamSideRouteOptions {
   channelIsolation?: boolean;
   channelPicture?: boolean;
   channelBrowser?: boolean;
+  channelEmail?: boolean;
   channelSeenSubtasks?: boolean;
   channelTaskWaits?: boolean;
   channelTaskWaitsV2?: boolean;
@@ -53,7 +55,8 @@ const CHANNEL_CODEC: TeamSideRouteCodec = {
     const projected = channelRequest(path, value);
     const isolated = options?.channelIsolation ? withChannelDraftIsolation(path, projected, value) : projected;
     const pictured = options?.channelPicture ? withChannelDraftPicture(path, isolated, value) : isolated;
-    return options?.channelBrowser ? withChannelDraftBrowser(path, pictured, value) : pictured;
+    const browsed = options?.channelBrowser ? withChannelDraftBrowser(path, pictured, value) : pictured;
+    return options?.channelEmail ? withChannelDraftEmail(path, browsed, value) : browsed;
   },
   response: (path, status, value, options) => {
     const projected = channelResponse(path, status, value);
@@ -64,7 +67,8 @@ const CHANNEL_CODEC: TeamSideRouteCodec = {
     const isolated = options?.channelIsolation && status < 400 ? withChannelIsolation(path, extended, value) : extended;
     const pictured = options?.channelPicture && status < 400 ? withChannelPicture(path, isolated, value) : isolated;
     const browser = options?.channelBrowser && status < 400 ? withChannelBrowser(path, pictured, value) : pictured;
-    const seen = options?.channelSeenSubtasks && status < 400 ? withChannelSeenSubtasks(path, browser, value) : browser;
+    const emailed = options?.channelEmail && status < 400 ? withChannelEmail(path, browser, value) : browser;
+    const seen = options?.channelSeenSubtasks && status < 400 ? withChannelSeenSubtasks(path, emailed, value) : emailed;
     const waits =
       status >= 400
         ? seen
@@ -89,7 +93,8 @@ const CHANNEL_PICTURE_CODEC: TeamSideRouteCodec = {
       ? withChannelIsolation(CHANNEL_ROUTES.command, projected, value)
       : projected;
     const pictured = options?.channelPicture ? withChannelPicture(path, isolated, value) : isolated;
-    return options?.channelBrowser ? withChannelBrowser(CHANNEL_ROUTES.command, pictured, value) : pictured;
+    const browsed = options?.channelBrowser ? withChannelBrowser(CHANNEL_ROUTES.command, pictured, value) : pictured;
+    return options?.channelEmail ? withChannelEmail(CHANNEL_ROUTES.command, browsed, value) : browsed;
   },
 };
 const MCP_CODEC: TeamSideRouteCodec = {
