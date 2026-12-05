@@ -13,6 +13,7 @@ import { AGENT_BUILTIN_MEMORY_CAPABILITY } from "./agent-builtin-memory-v1";
 import { AGENT_COLORS_CAPABILITY } from "./agent-colors-v1";
 import { AGENT_CREATE_OPERATION_CAPABILITY } from "./agent-create-operation-v1";
 import { AGENT_DEFAULTS_CAPABILITY } from "./agent-defaults-v1";
+import { AGENT_EMAIL_CAPABILITY } from "./agent-email-v1";
 import { AGENT_ERROR_LINK_CAPABILITY } from "./agent-error-link-v1";
 import { AGENT_FAST_MODE_CAPABILITY } from "./agent-fast-mode-v1";
 import { AGENT_FOLDERS_CAPABILITY } from "./agent-folders-v1";
@@ -90,6 +91,7 @@ import { CACHE_EXPIRY_COMPACTION_CAPABILITY } from "./cache-expiry-compaction-v1
 import { TEAM_CHANNEL_ATTENTION_CAPABILITY } from "./channel-attention-v1";
 import { CHANNEL_BROWSER_CAPABILITY } from "./channel-browser-v1";
 import { CHANNEL_COMPACT_AVAILABILITY_CAPABILITY } from "./channel-compact-availability-v1";
+import { CHANNEL_EMAIL_CAPABILITY } from "./channel-email-v1";
 import { CHANNEL_FOLDERS_CAPABILITY } from "./channel-folders-v1";
 import { CHANNEL_ISOLATION_CAPABILITY } from "./channel-isolation-v1";
 import { CHANNEL_PAGE_TASKS_CAPABILITY } from "./channel-page-tasks-v1";
@@ -365,6 +367,7 @@ export {
   AGENT_COLORS_CAPABILITY,
   AGENT_CREATE_OPERATION_CAPABILITY,
   AGENT_DEFAULTS_CAPABILITY,
+  AGENT_EMAIL_CAPABILITY,
   AGENT_ERROR_LINK_CAPABILITY,
   AGENT_FAST_MODE_CAPABILITY,
   AGENT_FOLDERS_CAPABILITY,
@@ -424,6 +427,7 @@ export {
   CHANNEL_BROWSER_CAPABILITY,
   CHANNEL_COMPACT_AVAILABILITY_CAPABILITY,
   CHANNEL_DELETE_CAPABILITY,
+  CHANNEL_EMAIL_CAPABILITY,
   CHANNEL_FOLDERS_CAPABILITY,
   CHANNEL_ISOLATION_CAPABILITY,
   CHANNEL_PAGE_TASKS_CAPABILITY,
@@ -983,6 +987,8 @@ const TEAM_CAPABILITY_REGISTRY = [
   [ATTACHMENT_THUMBHASH_CAPABILITY, V10],
   [CHANNEL_TASK_WAITS_V2_CAPABILITY, V10],
   [ATTACHMENT_RANGES_CAPABILITY, V10],
+  [CHANNEL_EMAIL_CAPABILITY, V10],
+  [AGENT_EMAIL_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);
