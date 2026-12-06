@@ -519,6 +519,40 @@ const DEMO_CARD: EmailSignatureCard = {
   links: [{ label: "Schedule a meeting", url: "https://example.com/meet" }],
 };
 
+const JOBS = "jobs";
+
+export function mockEmailTwoAccounts(now = Date.now()): MockEmailSeed {
+  const demo = mockEmailDemo(now);
+  const base = demo.accounts?.[0];
+  if (!base) return demo;
+  const account: EmailAccount = {
+    ...base,
+    id: JOBS,
+    address: ME_JOBS.address,
+    name: "Northwind Jobs",
+    hue: 240,
+    aliases: [],
+    catchAll: false,
+  };
+  const folders = (demo.folders ?? []).map((entry) => ({ ...entry, accountId: JOBS }));
+  const messages = (demo.messages ?? []).map((message) =>
+    message.accountId === NORTHWIND && message.threadId === "priya-portfolio"
+      ? { ...message, accountId: JOBS, unread: message.outgoing ? message.unread : true }
+      : message,
+  );
+  return {
+    ...demo,
+    accounts: [...(demo.accounts ?? []), account],
+    folders: [...(demo.folders ?? []), ...folders],
+    messages,
+  };
+}
+
+export function mockEmailWithoutNames(now = Date.now()): MockEmailSeed {
+  const seed = mockEmailTwoAccounts(now);
+  return { ...seed, accounts: (seed.accounts ?? []).map((account) => ({ ...account, name: "" })) };
+}
+
 export function mockEmailDemo(now = Date.now()): MockEmailSeed {
   return {
     enabled: true,
