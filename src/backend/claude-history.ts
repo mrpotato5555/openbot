@@ -355,18 +355,24 @@ async function* readTranscriptLines(
     for await (const chunk of input) {
       if (signal.aborted) throw signal.reason;
       carry += chunk;
-      if (Buffer.byteLength(carry) > MAX_TRANSCRIPT_RECORD_BYTES) {
-        throw new LineTooLongError("Claude");
-      }
-      let newline = carry.indexOf("\n");
+      let consumed = 0;
+      let newline = carry.indexOf("\n", consumed);
       while (newline >= 0) {
-        const rawLine = carry.slice(0, newline);
+        const rawLine = carry.slice(consumed, newline);
         const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
         const byteLength = Buffer.byteLength(rawLine);
+        if (byteLength > MAX_TRANSCRIPT_RECORD_BYTES) throw new LineTooLongError("Claude");
         yield { line, byteLength, complete: true, offset };
         offset += byteLength + 1;
-        carry = carry.slice(newline + 1);
-        newline = carry.indexOf("\n");
+        consumed = newline + 1;
+        newline = carry.indexOf("\n", consumed);
+      }
+      if (consumed > 0) carry = carry.slice(consumed);
+      if (
+        carry.length > MAX_TRANSCRIPT_RECORD_BYTES ||
+        (carry.length * 3 > MAX_TRANSCRIPT_RECORD_BYTES && Buffer.byteLength(carry) > MAX_TRANSCRIPT_RECORD_BYTES)
+      ) {
+        throw new LineTooLongError("Claude");
       }
     }
     if (carry.length > 0) yield { line: carry, byteLength: Buffer.byteLength(carry), complete: false, offset };
