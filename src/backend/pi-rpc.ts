@@ -107,10 +107,11 @@ export class PiRpc extends EventEmitter<{ record: [DynamicRecord]; diagnostic: [
     child.stdout.on("data", (chunk: Buffer) => {
       buffered += decoder.write(chunk);
       try {
-        let newline = buffered.indexOf("\n");
+        let offset = 0;
+        let newline = buffered.indexOf("\n", offset);
         while (newline >= 0) {
-          const line = buffered.slice(0, newline);
-          buffered = buffered.slice(newline + 1);
+          const line = buffered.slice(offset, newline);
+          offset = newline + 1;
           if (Buffer.byteLength(line) > PI_RECORD_LIMIT_BYTES) throw new Error("Pi RPC record is too large.");
           const record = line.trim() ? piRecord(line) : null;
           if (record) this.#record(record);
@@ -121,9 +122,14 @@ export class PiRpc extends EventEmitter<{ record: [DynamicRecord]; diagnostic: [
               length: line.length,
             });
           }
-          newline = buffered.indexOf("\n");
+          newline = buffered.indexOf("\n", offset);
         }
-        if (Buffer.byteLength(buffered) > PI_RECORD_LIMIT_BYTES) throw new Error("Pi RPC record is too large.");
+        if (offset > 0) buffered = buffered.slice(offset);
+        if (
+          buffered.length > PI_RECORD_LIMIT_BYTES ||
+          (buffered.length * 3 > PI_RECORD_LIMIT_BYTES && Buffer.byteLength(buffered) > PI_RECORD_LIMIT_BYTES)
+        )
+          throw new Error("Pi RPC record is too large.");
       } catch {
         buffered = "";
         fail(new Error("Pi returned an invalid RPC record."));
