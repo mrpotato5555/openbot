@@ -212,8 +212,10 @@ export class RemoteEventStream {
 
   readonly refreshRuntimeSnapshots = Effect.fn("RemoteEventStream.refreshRuntimeSnapshots")(function* (
     this: RemoteEventStream,
+    serverId?: string,
   ) {
     for (const server of this.#servers.servers) {
+      if (serverId !== undefined && server.id !== serverId) continue;
       if (server.transport === "webrtc-v2") {
         const transport = this.#transport;
         if (transport)

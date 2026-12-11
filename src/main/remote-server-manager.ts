@@ -1140,9 +1140,10 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
 
   readonly refreshRuntimeSnapshots = Effect.fn("RemoteManager.refreshRuntimeSnapshots")(function* (
     this: RemoteServerManager,
+    serverId?: string,
   ) {
     if (this.#headlessHost) return;
-    yield* this.#events.refreshRuntimeSnapshots();
+    yield* this.#events.refreshRuntimeSnapshots(serverId);
   }).bind(this);
 
   select(serverId: string): Effect.Effect<ServerSummary[], RemoteWorkflowError> {
