@@ -295,16 +295,25 @@ export class ConversationReadStore {
     const firstRow = cachedStatement(
       this.database.connection,
       `${ORDERED_THREAD_MESSAGES}
-       SELECT message_id, COUNT(*) OVER () AS unread_count FROM ordered
+       SELECT message_id FROM ordered
        WHERE 1 = 1 ${afterBoundary} AND ${UNREAD_FILTER}
        ORDER BY ${ORDER_KEY_COLUMNS} LIMIT 1`,
     ).get(...parameters);
     if (firstRow === undefined) return { unreadCount: 0, firstUnreadMessageId: null, throughMessageId };
-    if (!isDynamicRecord(firstRow) || !isString(firstRow.message_id) || !isNumber(firstRow.unread_count)) {
+    if (!isDynamicRecord(firstRow) || !isString(firstRow.message_id)) {
+      throw new Error("The conversation unread count is malformed.");
+    }
+    const countRow = cachedStatement(
+      this.database.connection,
+      `${ORDERED_THREAD_MESSAGES}
+       SELECT COUNT(*) AS unread_count FROM ordered
+       WHERE 1 = 1 ${afterBoundary} AND ${UNREAD_FILTER}`,
+    ).get(...parameters);
+    if (!isDynamicRecord(countRow) || !isNumber(countRow.unread_count)) {
       throw new Error("The conversation unread count is malformed.");
     }
     return {
-      unreadCount: firstRow.unread_count,
+      unreadCount: countRow.unread_count,
       firstUnreadMessageId: firstRow.message_id,
       throughMessageId,
     };

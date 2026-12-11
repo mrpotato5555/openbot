@@ -22,7 +22,7 @@ import {
   type StoragePlacement,
   type StorageThread,
   storagePlacementPage,
-  storageThreadSize,
+  storageThreadSizes,
   storageThreads,
 } from "./database/storage-usage-queries";
 import type { MailboxStore, MailboxStoredFile } from "./mailbox-store";
@@ -254,11 +254,12 @@ export class StorageUsageScanner {
     const threadById = new Map(threads.map((thread) => [thread.threadId, thread]));
     const placements = yield* this.#placements(db, threadById);
     const files = yield* this.#measureFiles(input, placements, threadById, channelFiles);
-    const threadSizes = new Map<string, { messageCount: number; bytes: number }>();
-    for (const thread of threads) {
-      threadSizes.set(thread.threadId, yield* storedSync(() => storageThreadSize(db, thread.threadId)));
-      yield* yieldToEventLoop;
-    }
+    const threadSizes = storageThreadSizes(
+      db,
+      threads.map((thread) => thread.threadId),
+    );
+    for (const thread of threads)
+      if (!threadSizes.has(thread.threadId)) threadSizes.set(thread.threadId, { messageCount: 0, bytes: 0 });
 
     const filesByThread = new Map<string, MeasuredFile[]>();
     for (const file of files)
