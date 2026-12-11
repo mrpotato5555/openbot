@@ -23,7 +23,13 @@ export const hmacSha256 = Effect.fn("Crypto.hmacSha256")(function* (secret: stri
   return encodeBase64Url(new Uint8Array(digest));
 });
 
+const SHARED_DERIVED_LIMIT = 32;
+const sharedDerivedSecrets = new Map<string, string>();
+
 export const deriveSecret = Effect.fn("Crypto.deriveSecret")(function* (secret: string, label: string) {
+  const cacheKey = `${label}\0${secret}`;
+  const known = sharedDerivedSecrets.get(cacheKey);
+  if (known !== undefined) return known;
   const encoder = new TextEncoder();
   const key = yield* cryptoCall(() =>
     crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveBits"]),
@@ -35,7 +41,10 @@ export const deriveSecret = Effect.fn("Crypto.deriveSecret")(function* (secret: 
       256,
     ),
   );
-  return encodeBase64Url(new Uint8Array(bits));
+  const derived = encodeBase64Url(new Uint8Array(bits));
+  if (sharedDerivedSecrets.size >= SHARED_DERIVED_LIMIT) sharedDerivedSecrets.clear();
+  sharedDerivedSecrets.set(cacheKey, derived);
+  return derived;
 });
 
 export function importHmacSha256Key(secret: string, usage: "sign" | "verify"): Promise<CryptoKey> {
