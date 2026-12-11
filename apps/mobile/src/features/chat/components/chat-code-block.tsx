@@ -274,19 +274,22 @@ export function useCodeTokenColors() {
     "--openbot-warning-text",
     "--openbot-danger-text",
   ]).map(String);
-  const colors: Partial<Record<ShjToken, ColorValue>> = {
-    kwd: keyword,
-    type: keyword,
-    class: keyword,
-    func: keyword,
-    str: string,
-    insert: string,
-    num: number,
-    bool: number,
-    esc: number,
-    cmnt: muted,
-    deleted: error,
-    err: error,
-  };
+  const colors = useMemo<Partial<Record<ShjToken, ColorValue>>>(
+    () => ({
+      kwd: keyword,
+      type: keyword,
+      class: keyword,
+      func: keyword,
+      str: string,
+      insert: string,
+      num: number,
+      bool: number,
+      esc: number,
+      cmnt: muted,
+      deleted: error,
+      err: error,
+    }),
+    [keyword, string, number, muted, error],
+  );
   return { foreground, muted, colors };
 }

@@ -199,14 +199,30 @@ export function useWaitingAgentIds(): ReadonlySet<string> {
 
 export function useAgentWaits(serverId: string, online: boolean): Readonly<Record<string, MobileAgentWait>> {
   const liveState = useMobileWorkspaceSelector(selectLiveState);
-  const waits = useCallback(
-    () => (online ? agentWaits(liveState.get().activityByServer[serverId] ?? {}) : {}),
-    [liveState, online, serverId],
-  );
-  const select = useCallback(() => JSON.stringify(waits()), [waits]);
+  const kept = useRef<Readonly<Record<string, MobileAgentWait>> | null>(null);
+  const select = useCallback(() => {
+    const next = online ? agentWaits(liveState.get().activityByServer[serverId] ?? {}) : {};
+    const previous = kept.current;
+    if (previous && sameWaits(previous, next)) return previous;
+    kept.current = next;
+    return next;
+  }, [liveState, online, serverId]);
   const subscribe = useLiveKeySubscription(liveState, "activityByServer");
-  const key = useSyncExternalStore(subscribe, select);
-  return useMemo(() => (key === "{}" ? {} : waits()), [key, waits]);
+  return useSyncExternalStore(subscribe, select);
+}
+
+function sameWaits(
+  left: Readonly<Record<string, MobileAgentWait>>,
+  right: Readonly<Record<string, MobileAgentWait>>,
+): boolean {
+  const keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) return false;
+  for (const key of keys) {
+    const one = left[key];
+    const other = right[key];
+    if (!one || !other || one.reason !== other.reason || one.detail !== other.detail) return false;
+  }
+  return true;
 }
 
 function agentWaits(activities: MobileAgentActivities): Record<string, MobileAgentWait> {
