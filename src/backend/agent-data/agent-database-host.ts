@@ -120,9 +120,9 @@ function openDatabase(request: AgentDatabaseStatement): DatabaseSync {
     timeout: request.limits.busyTimeoutMs,
   });
   try {
-    if (request.mode !== "read") database.exec("PRAGMA journal_mode = WAL");
     database.exec("PRAGMA synchronous = NORMAL");
     checkSchemaVersion(database, request.mode);
+    if (request.mode !== "read") database.exec("PRAGMA journal_mode = WAL");
     database.exec("PRAGMA trusted_schema = OFF");
     database.exec(`PRAGMA max_page_count = ${request.limits.maxPageCount}`);
     if (typeof database.setAuthorizer !== "function") {
