@@ -62,12 +62,15 @@ interface CollectionSubscription {
   readonly name: string;
   readonly target: SyncName;
   versions: Map<string, string> | null;
+  pendingKeys: Set<string> | null;
+  queued: boolean;
 }
 
 interface LogSubscription {
   readonly name: string;
   readonly param: string;
   cursor: string | null;
+  queued: boolean;
 }
 
 interface ClientState<Viewer> {
@@ -241,16 +244,32 @@ export class SyncHub<Viewer, Client> {
     const logs = new Set(this.#dirtyLogs);
     this.#dirtyCollections.clear();
     this.#dirtyLogs.clear();
-    const cache = readCache();
     for (const state of this.#clients.values()) {
       for (const subscription of state.collections.values()) {
         const keys = dirtyKeys(collections, subscription);
-        if (keys !== undefined) state.queue.run(() => this.#refresh(state, subscription, keys, cache));
+        if (keys === undefined) continue;
+        if (keys === null) subscription.pendingKeys = null;
+        else if (subscription.pendingKeys !== null) for (const key of keys) subscription.pendingKeys.add(key);
+        if (subscription.queued) continue;
+        subscription.queued = true;
+        state.queue.run(() => {
+          subscription.queued = false;
+          const pending = subscription.pendingKeys;
+          subscription.pendingKeys = new Set();
+          if (pending !== null && pending.size === 0) return;
+          return this.#refresh(state, subscription, pending, readCache());
+        });
       }
       for (const subscription of state.logs.values()) {
         const target = parseSyncName(subscription.name);
-        if (target && (logs.has(subscription.name) || logs.has(target.base)))
-          state.queue.run(() => this.#advance(state, subscription, cache));
+        if (target && (logs.has(subscription.name) || logs.has(target.base))) {
+          if (subscription.queued) continue;
+          subscription.queued = true;
+          state.queue.run(() => {
+            subscription.queued = false;
+            return this.#advance(state, subscription, readCache());
+          });
+        }
       }
     }
   }
@@ -283,7 +302,13 @@ export class SyncHub<Viewer, Client> {
       return;
     }
     state.pendingHave.delete(name);
-    const subscription: CollectionSubscription = { name, target, versions: null };
+    const subscription: CollectionSubscription = {
+      name,
+      target,
+      versions: null,
+      pendingKeys: new Set(),
+      queued: false,
+    };
     state.collections.set(name, subscription);
     state.queue.run(() =>
       this.#guard(state, subscription, () =>
@@ -362,7 +387,7 @@ export class SyncHub<Viewer, Client> {
       state.queue.run(() => state.port.send({ type: "sync-unavailable", collection: name }));
       return;
     }
-    const subscription: LogSubscription = { name, param: target.param, cursor: null };
+    const subscription: LogSubscription = { name, param: target.param, cursor: null, queued: false };
     state.logs.set(name, subscription);
     const viewer = () => state.port.viewer().value;
     state.queue.run(() =>
