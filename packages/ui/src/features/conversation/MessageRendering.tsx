@@ -89,13 +89,23 @@ import {
 } from "./streamingReveal";
 import { VideoGeneration } from "./VideoGeneration";
 
-let lastContentBlocks: { body: string; streaming: boolean; blocks: MessageContentBlock[] } | undefined;
+const CONTENT_BLOCKS_CACHE_LIMIT = 8;
+const CONTENT_BLOCKS_CACHE_CHARACTERS = 256_000;
+const contentBlocksCache = new Map<string, MessageContentBlock[]>();
 
 function sharedContentBlocks(body: string, streaming: boolean): MessageContentBlock[] {
-  if (lastContentBlocks?.body !== body || lastContentBlocks.streaming !== streaming) {
-    lastContentBlocks = { body, streaming, blocks: messageContentBlocks(body, streaming) };
+  const key = `${streaming ? "1" : "0"}\n${body}`;
+  const cached = contentBlocksCache.get(key);
+  if (cached) return cached;
+  const blocks = messageContentBlocks(body, streaming);
+  if (body.length <= CONTENT_BLOCKS_CACHE_CHARACTERS) {
+    contentBlocksCache.set(key, blocks);
+    if (contentBlocksCache.size > CONTENT_BLOCKS_CACHE_LIMIT) {
+      const oldest = contentBlocksCache.keys().next().value;
+      if (oldest !== undefined) contentBlocksCache.delete(oldest);
+    }
   }
-  return lastContentBlocks.blocks;
+  return blocks;
 }
 
 const LONG_MESSAGE_CHARACTERS = 20_000;
