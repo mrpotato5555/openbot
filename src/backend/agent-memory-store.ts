@@ -173,7 +173,23 @@ export class AgentMemoryStore extends MemoryStore {
   }
 
   getSelection(agentId: string, memoryId: string): AgentMemorySelection | null {
-    return this.listSelections(agentId).find((selection) => selection.memoryId === memoryId) ?? null;
+    const [row] = databaseRows(
+      this.database.connection
+        .prepare(
+          `SELECT s.memory_id, s.inclusion, s.user_controlled, s.revision FROM agent_memory_selections s
+       JOIN projection_agent_memories m ON m.memory_id = s.memory_id WHERE m.agent_id = ? AND s.memory_id = ?`,
+        )
+        .all(agentId, memoryId),
+    );
+    if (!row) return null;
+    const inclusion = requiredStringColumn(row, "inclusion");
+    if (inclusion !== "essential" && inclusion !== "searchable") throw new Error("Invalid memory inclusion.");
+    return {
+      memoryId: requiredStringColumn(row, "memory_id"),
+      inclusion,
+      userControlled: requiredNumberColumn(row, "user_controlled") === 1,
+      revision: requiredNumberColumn(row, "revision"),
+    };
   }
 
   selectionState(agentId: string): AgentMemorySelectionState {
