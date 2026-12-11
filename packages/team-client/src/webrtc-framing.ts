@@ -13,6 +13,23 @@ const MAXIMUM_BUFFERED_BYTES = 8 * 1024 * 1024;
 const ASSEMBLY_EXPIRY_MILLISECONDS = 30_000;
 const textEncoder = new TextEncoder();
 
+function utf8Length(text: string): number {
+  let bytes: number = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff && index + 1 < text.length) {
+      const next = text.charCodeAt(index + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        index += 1;
+      } else bytes += 3;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
 interface Assembly {
   type: number;
   bytes: Uint8Array<ArrayBuffer>;
@@ -26,11 +43,12 @@ export function encodeTeamWebRtcPayload(
   messageId = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
 ): Array<string | ArrayBuffer> {
   const maximumFrameBytes = normalizedMaximumMessageSize(maximumMessageSize);
-  const bytes = isString(data) ? textEncoder.encode(data) : new Uint8Array(data);
-  if (isString(data) && bytes.byteLength <= maximumFrameBytes) return [data];
-  if (bytes.byteLength > TEAM_PROTOCOL_V2_MAX_JSON_FRAME_BYTES) {
+  const byteLength = isString(data) ? utf8Length(data) : data.byteLength;
+  if (isString(data) && byteLength <= maximumFrameBytes) return [data];
+  if (byteLength > TEAM_PROTOCOL_V2_MAX_JSON_FRAME_BYTES) {
     throw new Error("The WebRTC payload is larger than the protocol limit.");
   }
+  const bytes = isString(data) ? textEncoder.encode(data) : new Uint8Array(data);
   const maximumChunkBytes = maximumFrameBytes - FRAME_HEADER_BYTES;
   if (maximumChunkBytes <= 0) throw new Error("The negotiated WebRTC message size is too small.");
   const frames: Array<ArrayBuffer> = [];
