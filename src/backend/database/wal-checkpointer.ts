@@ -18,17 +18,14 @@ const CHECKPOINT_WORKER_SOURCE = `
 const { DatabaseSync } = require("node:sqlite");
 const { parentPort, workerData } = require("node:worker_threads");
 const state = new Int32Array(workerData.state);
+let database = null;
 parentPort.on("message", () => {
   if (Atomics.compareExchange(state, 0, ${IDLE}, ${RUNNING}) !== ${IDLE}) return;
   let failure = null;
   let frames = 0;
   try {
-    const db = new DatabaseSync(workerData.path);
-    try {
-      frames = Number(db.prepare("PRAGMA wal_checkpoint(PASSIVE)").get()?.log ?? 0);
-    } finally {
-      db.close();
-    }
+    database ??= new DatabaseSync(workerData.path);
+    frames = Number(database.prepare("PRAGMA wal_checkpoint(PASSIVE)").get()?.log ?? 0);
   } catch (error) {
     failure = error instanceof Error ? error.message : String(error);
   }
