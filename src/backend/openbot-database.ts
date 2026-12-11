@@ -60,6 +60,7 @@ import {
   type RetentionPruneResult,
 } from "./database/retention-pruner";
 import { withTransaction } from "./database/sqlite-transaction";
+import { cachedStatement } from "./database/statement-cache";
 import { ThreadEventCompaction, type ThreadEventCompactionBatch } from "./database/thread-event-compaction";
 import { ThreadReplay } from "./database/thread-replay";
 import { type StoredThreadSummary, ThreadSummaries } from "./database/thread-summaries";
@@ -593,12 +594,11 @@ export class OpenBotDatabase {
 
   threadHasEvent(threadId: string, eventType: string): boolean {
     return (
-      this.connection
-        .prepare(
-          `SELECT 1 FROM orchestration_events
+      cachedStatement(
+        this.connection,
+        `SELECT 1 FROM orchestration_events
            WHERE aggregate_type = 'thread' AND aggregate_id = ? AND event_type = ? LIMIT 1`,
-        )
-        .get(threadId, eventType) !== undefined
+      ).get(threadId, eventType) !== undefined
     );
   }
 

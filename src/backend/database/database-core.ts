@@ -205,9 +205,11 @@ export class DatabaseCore {
 
   deleteEventsAndReceipt(commandId: string): void {
     const db = this.connection;
+    const deleteEvents = this.statement("DELETE FROM orchestration_events WHERE command_id = ?");
+    const deleteReceipts = this.statement("DELETE FROM orchestration_command_receipts WHERE command_id = ?");
     withTransaction(db, () => {
-      db.prepare("DELETE FROM orchestration_events WHERE command_id = ?").run(commandId);
-      db.prepare("DELETE FROM orchestration_command_receipts WHERE command_id = ?").run(commandId);
+      deleteEvents.run(commandId);
+      deleteReceipts.run(commandId);
     });
   }
 
@@ -227,9 +229,10 @@ export class DatabaseCore {
 
   hasAggregateEvents(aggregateType: string, aggregateId: string): boolean {
     return Boolean(
-      this.connection
-        .prepare("SELECT 1 FROM orchestration_events WHERE aggregate_type = ? AND aggregate_id = ? LIMIT 1")
-        .get(aggregateType, aggregateId),
+      this.statement("SELECT 1 FROM orchestration_events WHERE aggregate_type = ? AND aggregate_id = ? LIMIT 1").get(
+        aggregateType,
+        aggregateId,
+      ),
     );
   }
 }
