@@ -73,6 +73,14 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
+function trimEntries<Key, Value>(map: Map<Key, Value>): void {
+  while (map.size > SAVED_LIMIT) {
+    const oldest = map.keys().next();
+    if (oldest.done) return;
+    map.delete(oldest.value);
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -98,6 +106,7 @@ export function receiveWaveformResult(result: WaveformResult) {
   if (result.peaks && isPeaks(result.peaks)) {
     waveforms.delete(result.id);
     waveforms.set(result.id, result.peaks);
+    trimEntries(waveforms);
     scheduleSave();
   } else waveforms.set(result.id, "failed");
   emit();
@@ -109,6 +118,7 @@ export function useAudioWaveform(key: string, uri: string | null): Waveform {
   useEffect(() => {
     if (!uri || waveforms.has(key) || sources.has(key)) return;
     sources.set(key, uri);
+    trimEntries(sources);
     jobs = [...jobs, { id: key }];
     emit();
   }, [key, uri]);
