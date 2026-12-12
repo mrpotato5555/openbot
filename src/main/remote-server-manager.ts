@@ -5,6 +5,7 @@ import { basename, dirname, join } from "node:path";
 import type { AccountLivePresence } from "@openbot/contracts/account-live";
 import { isValidAvatarImage } from "@openbot/contracts/avatar-images";
 import type { BillingPlanId } from "@openbot/contracts/billing";
+import { FEEDBACK_CHECK_CAPABILITY, feedbackChatPath } from "@openbot/contracts/feedback";
 import { type InviteLinkOptions, type InviteLinkPayload, parseInviteUrl } from "@openbot/contracts/invite-links";
 import type {
   AgentEvent,
@@ -560,7 +561,10 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
           fetchResource: (serverId, path, init) => this.fetchRemoteViewerResource(serverId, path, init),
         })
       : null;
-    this.#webrtcTransport?.on("connected", (serverId) => {
+    this.#webrtcTransport?.provideInitialSync((serverId) =>
+      this.#store.find(serverId)?.transport === "webrtc-v2" ? this.sync.prepareOnline(serverId) : [],
+    );
+    this.#webrtcTransport?.on("connected", (serverId, initialSyncAccepted) => {
       this.#rejectedHostKeys.delete(serverId);
       this.#hostWaitReported.delete(serverId);
       this.#events.transportConnected(serverId);
@@ -580,7 +584,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
           Effect.gen({ self: this }, function* () {
             if (server && capabilityRead !== null) yield* this.#readCapabilities(server, capabilityRead);
             this.#connectTrace?.mark(serverId, "compatibility");
-            if (this.#webrtcTransport?.isConnected(serverId)) this.#syncOnline(serverId);
+            if (this.#webrtcTransport?.isConnected(serverId)) this.#syncOnline(serverId, initialSyncAccepted);
             if (capabilityRead === null) this.#emitChanged();
             yield* Effect.all(
               [
@@ -727,10 +731,10 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     this.#connectTrace?.mark(serverId, "first-request", Result.isSuccess(result) ? "ok" : "error");
   });
 
-  #syncOnline(serverId: string): void {
+  #syncOnline(serverId: string, initialSyncAccepted = false): void {
     this.#knownRules.delete(serverId);
     if (this.#store.find(serverId)?.transport === "webrtc-v2" || this.#events.declaresSync(serverId))
-      this.sync.online(serverId);
+      this.sync.online(serverId, initialSyncAccepted);
     else this.sync.forget(serverId);
   }
 
@@ -2003,10 +2007,14 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     anchor: ConversationPageAnchor = { type: "latest" },
     limit = 50,
     serverId = this.#store.activeServerId,
+    openingChat = false,
   ): Effect.Effect<ConversationPage, RemoteWorkflowError> {
     return this.request(
       serverId,
-      `${TEAM_API_ROUTES.agent.conversationPage(agentId)}${pageQuery(anchor, limit)}`,
+      feedbackChatPath(
+        `${TEAM_API_ROUTES.agent.conversationPage(agentId)}${pageQuery(anchor, limit)}`,
+        openingChat && this.supportsCapability(serverId, FEEDBACK_CHECK_CAPABILITY),
+      ),
       decodeConversationPageFromHost,
     );
   }
