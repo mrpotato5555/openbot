@@ -242,6 +242,7 @@ function profile(name: string) {
     browsingMemory: { enabled: boolean };
     claudeUserSetup: boolean;
     cacheExpiryCompaction: boolean;
+    promptSuggestions: boolean;
     mediaApprovalCredits: MediaApprovalCreditsSetting;
     claudeCompactWindow: number | null;
     contextCompactionSizes: ContextCompactionSize[];
@@ -264,6 +265,7 @@ function profile(name: string) {
     browsingMemory: { enabled: true },
     claudeUserSetup: false,
     cacheExpiryCompaction: true,
+    promptSuggestions: true,
     mediaApprovalCredits: DEFAULT_MEDIA_APPROVAL_CREDITS_SETTING,
     claudeCompactWindow: null,
     contextCompactionSizes: [],
@@ -336,6 +338,7 @@ function profile(name: string) {
       browsingMemory: preference("browsingMemory"),
       claudeUserSetup: preference("claudeUserSetup"),
       cacheExpiryCompaction: preference("cacheExpiryCompaction"),
+      promptSuggestions: preference("promptSuggestions"),
       mediaApprovalCredits: preference("mediaApprovalCredits"),
       claudeCompactWindow: preference("claudeCompactWindow"),
       contextCompactionSizes: preference("contextCompactionSizes"),
@@ -706,6 +709,7 @@ try {
     browsingMemory: { enabled: false },
     claudeUserSetup: true,
     cacheExpiryCompaction: false,
+    promptSuggestions: false,
     mediaApprovalCredits: {
       agents: false,
       askWhenBlocked: false,

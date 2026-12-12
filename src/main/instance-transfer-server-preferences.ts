@@ -57,6 +57,7 @@ export interface TransferServerPreferencePort {
   browsingMemory: Preference<{ enabled: boolean }>;
   claudeUserSetup: Preference<boolean>;
   cacheExpiryCompaction: Preference<boolean>;
+  promptSuggestions: Preference<boolean>;
   mediaApprovalCredits: Preference<MediaApprovalCreditsSetting>;
   claudeCompactWindow: Preference<number | null>;
   contextCompactionSizes: Preference<ContextCompactionSize[]>;
@@ -166,6 +167,7 @@ function savers(
     browsingMemory: (value) => save(port.browsingMemory, parseBrowsingMemory, value),
     claudeUserSetup: (value) => save(port.claudeUserSetup, parseBoolean, value),
     cacheExpiryCompaction: (value) => save(port.cacheExpiryCompaction, parseBoolean, value),
+    promptSuggestions: (value) => save(port.promptSuggestions, parseBoolean, value),
     mediaApprovalCredits: (value) => save(port.mediaApprovalCredits, parseMediaApprovalCredits, value),
     claudeCompactWindow: (value) =>
       value === null ? Effect.void : save(port.claudeCompactWindow, parseCompactWindow, value),
@@ -192,6 +194,7 @@ const KEYS: readonly (keyof TransferServerPreferencePort)[] = [
   "browsingMemory",
   "claudeUserSetup",
   "cacheExpiryCompaction",
+  "promptSuggestions",
   "mediaApprovalCredits",
   "claudeCompactWindow",
   "contextCompactionSizes",
@@ -216,6 +219,7 @@ export function readServerPreferences(port: TransferServerPreferencePort, owner:
     browsingMemory: port.browsingMemory.get(),
     claudeUserSetup: port.claudeUserSetup.get(),
     cacheExpiryCompaction: port.cacheExpiryCompaction.get(),
+    promptSuggestions: port.promptSuggestions.get(),
     mediaApprovalCredits: port.mediaApprovalCredits.get(),
     claudeCompactWindow: port.claudeCompactWindow.get(),
     contextCompactionSizes: port.contextCompactionSizes.get(),

@@ -453,6 +453,11 @@ import { PluginCatalogService } from "./plugin-catalog-service";
 import { PointerForwardingGate } from "./pointer-forwarding-gate";
 import { ProcessLauncher } from "./process-launcher";
 import { PromptCacheTtlPreferenceStore } from "./prompt-cache-ttl-preference-store";
+import {
+  createPromptSuggestionsPreferenceStore,
+  type PromptSuggestionsControl,
+  promptSuggestionsControl,
+} from "./prompt-suggestions-preference-store";
 import { ProviderAccountsHost } from "./provider-accounts-host";
 import { ProviderCredentialStore } from "./provider-credential-store";
 import { createProviderDetection, type ProviderDetection } from "./provider-detection";
@@ -634,6 +639,7 @@ const SERVER_SKILLMD_MARKETPLACE_PREFERENCE_FILE = "openbot-server-skillmd-marke
 const PROMPT_CACHE_TTL_PREFERENCE_FILE = "openbot-prompt-cache-ttl-v1.json";
 const CLAUDE_USER_SETUP_PREFERENCE_FILE = "openbot-claude-user-setup-v1.json";
 const CACHE_EXPIRY_COMPACTION_PREFERENCE_FILE = "openbot-cache-expiry-compaction-v1.json";
+const PROMPT_SUGGESTIONS_PREFERENCE_FILE = "openbot-prompt-suggestions-v1.json";
 const MEDIA_APPROVAL_CREDITS_PREFERENCE_FILE = "openbot-media-approval-credits-v1.json";
 const GOOGLE_APPS_USAGE_PREFERENCE_FILE = "openbot-google-apps-usage-v1.json";
 const CREDIT_ASKS_MUTED_PREFERENCE_FILE = "openbot-credit-asks-muted-v1.json";
@@ -868,6 +874,7 @@ export interface ApplicationServices {
   promptCacheTtl: PromptCacheTtlPreferenceStore;
   claudeUserSetup: ClaudeUserSetupControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
+  promptSuggestions: PromptSuggestionsControl;
   mediaApprovalCredits: MediaApprovalCreditsControl;
   googleAppsUsage: GoogleAppsUsageControl;
   creditAsks: CreditAsksControl;
@@ -1832,6 +1839,9 @@ export async function createApplicationServices({
   const cacheExpiryCompaction = createCacheExpiryCompactionPreferenceStore(
     join(app.getPath("userData"), CACHE_EXPIRY_COMPACTION_PREFERENCE_FILE),
   );
+  const promptSuggestions = createPromptSuggestionsPreferenceStore(
+    join(app.getPath("userData"), PROMPT_SUGGESTIONS_PREFERENCE_FILE),
+  );
   const mediaApprovalCredits = createMediaApprovalCreditsPreferenceStore(
     join(app.getPath("userData"), MEDIA_APPROVAL_CREDITS_PREFERENCE_FILE),
   );
@@ -1901,6 +1911,7 @@ export async function createApplicationServices({
       promptCacheTtl.load(),
       claudeUserSetup.load(),
       cacheExpiryCompaction.load(),
+      promptSuggestions.load(),
       mediaApprovalCredits.load(),
       googleAppsAllowance.load(),
       creditAsksMuted.load(),
@@ -2536,6 +2547,7 @@ export async function createApplicationServices({
     conversationSearch,
     finishCheck: true,
     cacheExpiryCompaction: () => cacheExpiryCompaction.get().enabled,
+    promptSuggestions: () => promptSuggestions.get().enabled,
     contextCompactionSize: (provider) => openBotContextCompactionSize(contextCompactionSizes, provider),
     mediaApprovalCredits: () => mediaApprovalCredits.get(),
     creditAsks,
@@ -2677,6 +2689,7 @@ export async function createApplicationServices({
       },
       promptCacheTtl: () => promptCacheTtl.get().ttl,
       claudeUserSetup: () => claudeUserSetup.get().enabled,
+      promptSuggestions: () => promptSuggestions.get().enabled,
       claudeCompactWindow: () => claudeCompactWindow.get().tokens,
       providerEnvironment: (provider) => providerEnvironmentSetting.resolve(provider),
       customProviders: () => modelReasoning.configs(),
@@ -2788,6 +2801,7 @@ export async function createApplicationServices({
   const agentMemoryLimitSetting = reloadingAgentMemoryLimit(agentMemoryLimit, service);
   promptCacheTtl.onChange(() => service.notifyProviderSettingsChanged());
   const cacheExpiryCompactionSetting = cacheExpiryCompactionControl(cacheExpiryCompaction);
+  const promptSuggestionsSetting = promptSuggestionsControl(promptSuggestions);
   const claudeUserSetupSetting = claudeUserSetupControl(claudeUserSetup, () => service.notifyProviderSettingsChanged());
   const claudeCompactWindowSetting = claudeCompactWindowControl(claudeCompactWindow, () =>
     service.notifyProviderSettingsChanged(),
@@ -3657,6 +3671,10 @@ export async function createApplicationServices({
         get: () => cacheExpiryCompaction.get().enabled,
         set: (enabled) => cacheExpiryCompactionSetting.set(enabled),
       },
+      promptSuggestions: {
+        get: () => promptSuggestions.get().enabled,
+        set: (enabled) => promptSuggestionsSetting.set(enabled),
+      },
       mediaApprovalCredits: {
         get: () => mediaApprovalCredits.get(),
         set: (setting) => mediaApprovalCreditsSetting.set(setting),
@@ -4051,6 +4069,7 @@ export async function createApplicationServices({
       promptCacheTtl,
       claudeUserSetup: claudeUserSetupSetting,
       cacheExpiryCompaction: cacheExpiryCompactionSetting,
+      promptSuggestions: promptSuggestionsSetting,
       mediaApprovalCredits: mediaApprovalCreditsSetting,
       googleAppsUsage: googleAppsAllowance,
       creditAsks,
@@ -5339,6 +5358,7 @@ export async function createApplicationServices({
     promptCacheTtl,
     claudeUserSetup: claudeUserSetupSetting,
     cacheExpiryCompaction: cacheExpiryCompactionSetting,
+    promptSuggestions: promptSuggestionsSetting,
     mediaApprovalCredits: mediaApprovalCreditsSetting,
     googleAppsUsage: googleAppsAllowance,
     creditAsks,
