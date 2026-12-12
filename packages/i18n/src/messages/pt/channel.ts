@@ -37,6 +37,7 @@ export const messages = {
   "channel.settings.folders.toastAdded": "Os membros de {channel} agora podem alterar arquivos em {folder}",
   "channel.settings.folders.toastRemoved": "Os membros de {channel} não podem mais alterar arquivos em {folder}",
   "channel.settings.isolated": "Manter as memórias neste canal",
+  "channel.settings.parallelJobs": "Tarefas paralelas (máx. 4 por agente)",
   "channel.settings.isolatedDescription":
     "Os agentes guardam o que aprendem aqui como memórias do canal. As outras conversas deles não as veem.",
   "channel.settings.browser": "Navegador",

@@ -679,6 +679,7 @@ export const messages = {
   "marketplace.skills.sourceLabel": "Origem",
   "marketplace.skills.source.all": "Todas",
   "marketplace.skills.source.verified": "Verificadas",
+  "marketplace.skills.recommended": "Recomendada",
   "marketplace.skills.source.public": "Públicas",
   "marketplace.skills.source.verifiedLong": "Verificada pelo OpenBot",
   "marketplace.skills.source.publicLong": "Revisada pelo OpenBot",
