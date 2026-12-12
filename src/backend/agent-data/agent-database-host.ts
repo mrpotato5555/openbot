@@ -42,6 +42,26 @@ interface OpenDatabase {
 
 const open = new Map<string, OpenDatabase>();
 
+const MAX_CACHED_STATEMENTS = 64;
+const statements = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
+
+function preparedStatement(database: DatabaseSync, sql: string): StatementSync {
+  let cache = statements.get(database);
+  if (!cache) {
+    cache = new Map();
+    statements.set(database, cache);
+  }
+  const cached = cache.get(sql);
+  if (cached) return cached;
+  const statement = database.prepare(sql);
+  cache.set(sql, statement);
+  if (cache.size > MAX_CACHED_STATEMENTS) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  return statement;
+}
+
 let provisioning = false;
 
 let protectedTables = new Set<string>();
@@ -397,7 +417,7 @@ class AgentDatabaseHost extends Context.Service<
           () => {
             const run = Effect.gen(function* () {
               const database = yield* databaseCall(request, () => openDatabase(request));
-              const statement = yield* databaseCall(request, () => database.prepare(request.sql));
+              const statement = yield* databaseCall(request, () => preparedStatement(database, request.sql));
               return yield* databaseCall(request, () =>
                 request.mode === "read"
                   ? readRows(statement, request.parameters, request.limits)

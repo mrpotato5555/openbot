@@ -90,11 +90,12 @@ export class ProviderSessions {
   }
 
   listProviderSessionIds(externalSessionId?: string): string[] {
-    return databaseRows(
-      this.#core.connection
-        .prepare("SELECT id FROM projection_provider_sessions WHERE ? IS NULL OR external_session_id = ?")
-        .all(externalSessionId ?? null, externalSessionId ?? null),
-    ).map((row) => requiredStringColumn(row, "id"));
+    const statement =
+      externalSessionId === undefined
+        ? this.#core.connection.prepare("SELECT id FROM projection_provider_sessions")
+        : this.#core.connection.prepare("SELECT id FROM projection_provider_sessions WHERE external_session_id = ?");
+    const rows = externalSessionId === undefined ? statement.all() : statement.all(externalSessionId);
+    return databaseRows(rows).map((row) => requiredStringColumn(row, "id"));
   }
 
   listExternalSessionIds(): string[] {
