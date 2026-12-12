@@ -20,7 +20,7 @@ import { ResizableTextarea } from "@openbot/ui/components/ResizableTextarea";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show } from "solid-js";
 
-export function SettingsExperimentalTab(props: {
+export function ServerSystemPromptsSetting(props: {
   serverId: string;
   disabled?: boolean;
   supported?: boolean;

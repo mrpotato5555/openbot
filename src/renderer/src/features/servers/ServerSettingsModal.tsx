@@ -12,6 +12,7 @@ import type {
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import { EMAIL_CAPABILITY } from "@openbot/contracts/team-protocol/email-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
+import { HOST_SYSTEM_PROMPTS_CAPABILITY } from "@openbot/contracts/team-protocol/host-system-prompts-v1";
 import type { AppTextKey } from "@openbot/i18n";
 import { classifyFailure } from "@openbot/telemetry";
 import {
@@ -114,6 +115,7 @@ import {
 } from "./ServerSharedInstructionsSetting";
 import type { ServerSignalHomeOptions } from "./ServerSignalHomeSetting";
 import type { ServerSkillLearningOptions } from "./ServerSkillLearningSetting";
+import { ServerSystemPromptsSetting } from "./ServerSystemPromptsSetting";
 import type { ServerTimezoneOptions } from "./ServerTimezoneSetting";
 import { type ServerTransferOptions, ServerTransferPanel } from "./ServerTransferPanel";
 import type { ServerTurnLimitsOptions } from "./ServerTurnLimitsSetting";
@@ -288,7 +290,11 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
   providers: ["provider.settings.accounts", "provider.account.add"],
   storage: ["settings.backgroundProcesses.title"],
   "google-apps": ["settings.googleApps.limit.title", "settings.googleApps.balance.title"],
-  experimental: ["server.settings.experimentalCrm", "server.settings.experimentalEmail"],
+  experimental: [
+    "settings.experimental.systemPrompts.title",
+    "server.settings.experimentalCrm",
+    "server.settings.experimentalEmail",
+  ],
 };
 
 const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group?: AppTextKey }> = [
@@ -425,7 +431,10 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     if (!props.email || !actionsAvailable() || !serverCanAdminister(props.server, EMAIL_CAPABILITY)) return undefined;
     return props.email;
   }
-  const experimentalAvailable = () => Boolean(crmHost() || emailHost());
+  function systemPromptsAvailable(): boolean {
+    return actionsAvailable() && serverCanAdminister(props.server, HOST_SYSTEM_PROMPTS_CAPABILITY);
+  }
+  const experimentalAvailable = () => Boolean(crmHost() || emailHost() || systemPromptsAvailable());
   function googleAppsOptions(): ServerGoogleAppsOptions | undefined {
     const options = props.googleApps;
     if (!options || !actionsAvailable() || !serverCanAdminister(props.server, GOOGLE_APPS_USAGE_CAPABILITY))
@@ -1063,6 +1072,9 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
             class="settings-modal-tab-panel server-settings-panel"
             data-tab="experimental"
           >
+            <Show when={systemPromptsAvailable()}>
+              <ServerSystemPromptsSetting serverId={props.server.id} disabled={Boolean(busy())} />
+            </Show>
             <SettingsSection title={t("server.settings.experimentalFeatures")}>
               <ItemGroup class="settings-modal-card">
                 <Show when={crmHost()}>
