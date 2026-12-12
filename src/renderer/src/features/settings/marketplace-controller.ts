@@ -701,9 +701,10 @@ export function createMarketplaceController(
         const analytics = desktopAnalytics.scope();
         let removed = false;
         try {
+          const installedId = installedSkill(entry.agentId, skill.id)?.skillId ?? skill.id;
           await hostCalls.uninstall({
             agentId: entry.agentId,
-            skillId: skill.id,
+            skillId: installedId,
             ...(entry.modified ? { removeModified: true } : {}),
           });
           removed = true;
