@@ -22,6 +22,8 @@ export function ChatBackdrop(props: { scene: ChatBackdropScene }) {
       let width = 0;
       let height = 0;
       let visible = true;
+      let active = !document.hidden;
+      let blurred = false;
       let request = 0;
       let last = Number.NEGATIVE_INFINITY;
 
@@ -39,9 +41,25 @@ export function ChatBackdrop(props: { scene: ChatBackdropScene }) {
         schedule();
       };
       function schedule(): void {
-        if (request !== 0 || !visible || reducedMotion.matches) return;
+        if (request !== 0 || !visible || !active || reducedMotion.matches) return;
         request = window.requestAnimationFrame(tick);
       }
+      const activityChanged = () => {
+        const next = !document.hidden && !blurred;
+        if (next === active) return;
+        active = next;
+        if (!active) return;
+        paint(performance.now());
+        schedule();
+      };
+      const onBlur = () => {
+        blurred = true;
+        activityChanged();
+      };
+      const onFocus = () => {
+        blurred = false;
+        activityChanged();
+      };
       const resize = () => {
         const nextWidth = Math.max(1, Math.ceil(box.clientWidth / CELL));
         const nextHeight = Math.max(1, Math.ceil(box.clientHeight / CELL));
@@ -67,6 +85,9 @@ export function ChatBackdrop(props: { scene: ChatBackdropScene }) {
       });
       presence.observe(box);
       reducedMotion.addEventListener("change", motionChanged);
+      document.addEventListener("visibilitychange", activityChanged);
+      window.addEventListener("blur", onBlur);
+      window.addEventListener("focus", onFocus);
       resize();
       schedule();
       return () => {
@@ -74,6 +95,9 @@ export function ChatBackdrop(props: { scene: ChatBackdropScene }) {
         sizes.disconnect();
         presence.disconnect();
         reducedMotion.removeEventListener("change", motionChanged);
+        document.removeEventListener("visibilitychange", activityChanged);
+        window.removeEventListener("blur", onBlur);
+        window.removeEventListener("focus", onFocus);
       };
     },
   );
