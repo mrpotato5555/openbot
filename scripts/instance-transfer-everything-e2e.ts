@@ -233,6 +233,7 @@ function profile(name: string) {
     personality: { responseStyle: ResponseStyle };
     sharedInstructions: { enabled: boolean; aboutUser: string; rules: string };
     systemPrompts: HostSystemPrompts;
+    skillmdMarketplace: { version: 1; enabled: boolean };
     busyMessageMode: { mode: BusyMessageMode };
     agentDefaults: AgentDefaults;
     memoryLimit: { limit: AgentMemoryLimit };
@@ -256,6 +257,7 @@ function profile(name: string) {
     personality: { responseStyle: "natural" },
     sharedInstructions: { enabled: false, aboutUser: "", rules: "" },
     systemPrompts: { version: 1, enabled: false, providers: {} },
+    skillmdMarketplace: { version: 1, enabled: false },
     busyMessageMode: { mode: "queue" },
     agentDefaults: DEFAULT_AGENT_DEFAULTS,
     memoryLimit: { limit: 128 },
@@ -329,6 +331,7 @@ function profile(name: string) {
       personality: preference("personality"),
       sharedInstructions: preference("sharedInstructions"),
       systemPrompts: preference("systemPrompts"),
+      skillmdMarketplace: preference("skillmdMarketplace"),
       busyMessageMode: preference("busyMessageMode"),
       agentDefaults: preference("agentDefaults"),
       memoryLimit: preference("memoryLimit"),
@@ -700,6 +703,7 @@ try {
       rules: "Write in British English.",
     },
     systemPrompts: { version: 1, enabled: true, providers: { codex: "Use the newsroom style." } },
+    skillmdMarketplace: { version: 1, enabled: false },
     busyMessageMode: { mode: "steer" },
     agentDefaults: { ...DEFAULT_AGENT_DEFAULTS, commitCoAuthor: !DEFAULT_AGENT_DEFAULTS.commitCoAuthor },
     memoryLimit: { limit: 256 },

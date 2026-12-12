@@ -17,6 +17,7 @@ import {
   decodeHostSharedInstructions,
   decodeHostSignalHomeSettings,
   decodeHostSkillLearning,
+  decodeHostSkillmdMarketplace,
   decodeHostSystemPrompts,
   decodeHostTimezoneSettings,
   decodeHostTurnLimits,
@@ -187,6 +188,10 @@ import {
 } from "@openbot/contracts/team-protocol/remote-chat-content-v1";
 import { SERVER_AUDIT_CAPABILITY, SERVER_AUDIT_ROUTES } from "@openbot/contracts/team-protocol/server-audit-v1";
 import { SKILL_LEARNING_CAPABILITY, SKILL_LEARNING_ROUTES } from "@openbot/contracts/team-protocol/skill-learning-v1";
+import {
+  HOST_SKILLMD_MARKETPLACE_CAPABILITY,
+  HOST_SKILLMD_MARKETPLACE_ROUTES,
+} from "@openbot/contracts/team-protocol/skillmd-marketplace-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
@@ -220,6 +225,10 @@ import {
   parseServerSharedInstructions,
   type ServerSharedInstructionsPreferenceStore,
 } from "../server-shared-instructions-preference-store";
+import {
+  parseServerSkillmdMarketplace,
+  type ServerSkillmdMarketplacePreferenceStore,
+} from "../server-skillmd-marketplace-preference-store";
 import {
   parseServerSystemPrompts,
   type ServerSystemPromptsPreferenceStore,
@@ -260,6 +269,7 @@ interface HostAdminIpcDependencies {
   serverPersonality: Pick<ServerPersonalityPreferenceStore, "get" | "set">;
   serverSharedInstructions: Pick<ServerSharedInstructionsPreferenceStore, "get" | "set">;
   serverSystemPrompts: Pick<ServerSystemPromptsPreferenceStore, "get" | "set">;
+  serverSkillmdMarketplace: Pick<ServerSkillmdMarketplacePreferenceStore, "get" | "set">;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
   skillLearning: SkillLearningPreferenceStore;
@@ -297,6 +307,7 @@ export function hostAdminIpcHandlers({
   serverPersonality,
   serverSharedInstructions,
   serverSystemPrompts,
+  serverSkillmdMarketplace,
   agentMemoryLimit,
   memoryReview,
   skillLearning,
@@ -382,6 +393,17 @@ export function hostAdminIpcHandlers({
     if (!remoteServers.supportsCapability(serverId, HOST_SYSTEM_PROMPTS_CAPABILITY))
       throw new Error(sourceText("error.team.hostSystemPromptsUnsupported"));
     return runCauseEffect(remoteServers.request(serverId, route, decodeHostSystemPrompts, { method: "POST", body }));
+  }
+  function remoteSkillmdMarketplace(
+    serverId: string,
+    route: string,
+    body: { enabled?: boolean } | Record<string, never>,
+  ) {
+    if (!remoteServers.supportsCapability(serverId, HOST_SKILLMD_MARKETPLACE_CAPABILITY))
+      throw new Error(sourceText("error.team.skillmdMarketplaceUnsupported"));
+    return runCauseEffect(
+      remoteServers.request(serverId, route, decodeHostSkillmdMarketplace, { method: "POST", body }),
+    );
   }
   function remoteMemoryLimit(serverId: string, route: string, body: { limit?: number }) {
     if (!remoteServers.supportsCapability(serverId, AGENT_MEMORY_LIMIT_CAPABILITY))
@@ -714,6 +736,15 @@ export function hostAdminIpcHandlers({
       setSystemPrompts: scopedHandler(parseServerSystemPrompts, {
         local: (prompts) => runCauseEffect(serverSystemPrompts.set(prompts)),
         remote: (prompts, serverId) => remoteSystemPrompts(serverId, HOST_SYSTEM_PROMPTS_ROUTES.update, prompts),
+      }),
+      getSkillmdMarketplace: scopedQueryHandler({
+        local: () => serverSkillmdMarketplace.get(),
+        remote: (serverId) => remoteSkillmdMarketplace(serverId, HOST_SKILLMD_MARKETPLACE_ROUTES.settings, {}),
+      }),
+      setSkillmdMarketplace: scopedHandler(parseServerSkillmdMarketplace, {
+        local: (setting) => runCauseEffect(serverSkillmdMarketplace.set(setting)),
+        remote: (setting, serverId) =>
+          remoteSkillmdMarketplace(serverId, HOST_SKILLMD_MARKETPLACE_ROUTES.update, setting),
       }),
       getAgentMemoryLimit: scopedQueryHandler({
         local: () => hostAgentMemoryLimit(agentMemoryLimit.get()),

@@ -7,6 +7,7 @@ import {
   decodeMachineAlertSettings,
   type HostPersonality,
   type HostSharedInstructions,
+  type HostSkillmdMarketplace,
   type HostSystemPrompts,
   type HostTurnLimitsInput,
   isClaudeCompactWindowTokens,
@@ -34,6 +35,7 @@ import {
 } from "./ipc/app-inputs";
 import { parseServerPersonality } from "./server-personality-preference-store";
 import { parseServerSharedInstructions } from "./server-shared-instructions-preference-store";
+import { parseServerSkillmdMarketplace } from "./server-skillmd-marketplace-preference-store";
 import { parseServerSystemPrompts } from "./server-system-prompts-preference-store";
 import { parseServerTimezone } from "./server-timezone-preference-store";
 
@@ -47,6 +49,7 @@ export interface TransferServerPreferencePort {
   personality: Preference<HostPersonality>;
   sharedInstructions: Preference<HostSharedInstructions>;
   systemPrompts: Preference<HostSystemPrompts>;
+  skillmdMarketplace: Preference<HostSkillmdMarketplace>;
   busyMessageMode: Preference<BusyMessageModePreference>;
   agentDefaults: Preference<AgentDefaults>;
   memoryLimit: Preference<AgentMemoryLimitPreference>;
@@ -157,6 +160,7 @@ function savers(
     personality: (value) => save(port.personality, parseServerPersonality, value),
     sharedInstructions: (value) => save(port.sharedInstructions, parseServerSharedInstructions, value),
     systemPrompts: (value) => save(port.systemPrompts, parseServerSystemPrompts, value),
+    skillmdMarketplace: (value) => save(port.skillmdMarketplace, parseServerSkillmdMarketplace, value),
     busyMessageMode: (value) => save(port.busyMessageMode, parseBusyMessageModePreference, value),
     agentDefaults: (value) => save(port.agentDefaults, parseAgentDefaults, value),
     memoryLimit: (value) => save(port.memoryLimit, parseAgentMemoryLimitPreference, value),
@@ -184,6 +188,7 @@ const KEYS: readonly (keyof TransferServerPreferencePort)[] = [
   "personality",
   "sharedInstructions",
   "systemPrompts",
+  "skillmdMarketplace",
   "busyMessageMode",
   "agentDefaults",
   "memoryLimit",
@@ -210,6 +215,7 @@ export function readServerPreferences(port: TransferServerPreferencePort, owner:
     personality: port.personality.get(),
     sharedInstructions: port.sharedInstructions.get(),
     systemPrompts: port.systemPrompts.get(),
+    skillmdMarketplace: port.skillmdMarketplace.get(),
     busyMessageMode: port.busyMessageMode.get(),
     agentDefaults: port.agentDefaults.get(),
     memoryLimit: port.memoryLimit.get(),

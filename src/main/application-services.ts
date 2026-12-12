@@ -515,6 +515,7 @@ import { ServerMode, type ServerModeEnvironment } from "./server-mode";
 import { ServerPersonalityPreferenceStore } from "./server-personality-preference-store";
 import { ServerSetupPage } from "./server-setup-page";
 import { ServerSharedInstructionsPreferenceStore } from "./server-shared-instructions-preference-store";
+import { ServerSkillmdMarketplacePreferenceStore } from "./server-skillmd-marketplace-preference-store";
 import { ServerSystemPromptsPreferenceStore } from "./server-system-prompts-preference-store";
 import { SERVER_TIMEZONE_PREFERENCE_FILE, ServerTimezonePreferenceStore } from "./server-timezone-preference-store";
 import { SERVER_USAGE_PATH, ServerUsageReporter } from "./server-usage-reporter";
@@ -636,6 +637,7 @@ const HOST_AGENT_LIMIT_PREFERENCE_FILE = "openbot-host-agent-limit-v1.json";
 const SERVER_PERSONALITY_PREFERENCE_FILE = "openbot-server-personality-v1.json";
 const SERVER_SHARED_INSTRUCTIONS_PREFERENCE_FILE = "openbot-server-shared-instructions-v1.json";
 const SERVER_SYSTEM_PROMPTS_PREFERENCE_FILE = "openbot-server-system-prompts-v1.json";
+const SERVER_SKILLMD_MARKETPLACE_PREFERENCE_FILE = "openbot-server-skillmd-marketplace-v1.json";
 const PROMPT_CACHE_TTL_PREFERENCE_FILE = "openbot-prompt-cache-ttl-v1.json";
 const CLAUDE_USER_SETUP_PREFERENCE_FILE = "openbot-claude-user-setup-v1.json";
 const CACHE_EXPIRY_COMPACTION_PREFERENCE_FILE = "openbot-cache-expiry-compaction-v1.json";
@@ -871,6 +873,7 @@ export interface ApplicationServices {
   serverPersonality: ServerPersonalityPreferenceStore;
   serverSharedInstructions: ServerSharedInstructionsPreferenceStore;
   serverSystemPrompts: ServerSystemPromptsPreferenceStore;
+  serverSkillmdMarketplace: ServerSkillmdMarketplacePreferenceStore;
   promptCacheTtl: PromptCacheTtlPreferenceStore;
   claudeUserSetup: ClaudeUserSetupControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
@@ -1830,6 +1833,9 @@ export async function createApplicationServices({
   const serverSystemPrompts = new ServerSystemPromptsPreferenceStore(
     join(app.getPath("userData"), SERVER_SYSTEM_PROMPTS_PREFERENCE_FILE),
   );
+  const serverSkillmdMarketplace = new ServerSkillmdMarketplacePreferenceStore(
+    join(app.getPath("userData"), SERVER_SKILLMD_MARKETPLACE_PREFERENCE_FILE),
+  );
   const promptCacheTtl = new PromptCacheTtlPreferenceStore(
     join(app.getPath("userData"), PROMPT_CACHE_TTL_PREFERENCE_FILE),
   );
@@ -1908,6 +1914,7 @@ export async function createApplicationServices({
       serverPersonality.load(),
       serverSharedInstructions.load(),
       serverSystemPrompts.load(),
+      serverSkillmdMarketplace.load(),
       promptCacheTtl.load(),
       claudeUserSetup.load(),
       cacheExpiryCompaction.load(),
@@ -3646,6 +3653,10 @@ export async function createApplicationServices({
         get: () => serverSystemPrompts.get(),
         set: (prompts) => serverSystemPrompts.set(prompts),
       },
+      skillmdMarketplace: {
+        get: () => serverSkillmdMarketplace.get(),
+        set: (setting) => serverSkillmdMarketplace.set(setting),
+      },
       busyMessageMode: { get: () => busyMessageMode.get(), set: (mode) => busyMessageMode.set(mode) },
       agentDefaults: {
         get: () => agentDefaults.get(),
@@ -4063,6 +4074,7 @@ export async function createApplicationServices({
       personality: serverPersonality,
       sharedInstructions: serverSharedInstructions,
       systemPrompts: serverSystemPrompts,
+      skillmdMarketplace: serverSkillmdMarketplace,
       memoryLimit: agentMemoryLimitSetting,
       memoryReview,
       skillLearning,
@@ -5357,6 +5369,7 @@ export async function createApplicationServices({
     serverPersonality,
     serverSharedInstructions,
     serverSystemPrompts,
+    serverSkillmdMarketplace,
     promptCacheTtl,
     claudeUserSetup: claudeUserSetupSetting,
     cacheExpiryCompaction: cacheExpiryCompactionSetting,

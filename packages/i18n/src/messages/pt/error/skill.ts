@@ -81,5 +81,6 @@ export const messages = {
   "error.skill.skillmdBadResponse": "O SkillMD enviou uma resposta que o OpenBot não consegue ler.",
   "error.skill.skillmdNotVerified":
     "Esta habilidade não é verificada. O OpenBot instala apenas habilidades verificadas do SkillMD.",
+  "error.skill.skillmdHostTooOld": "Atualize este servidor para pesquisar no SkillMD.",
   "error.skill.publishGithub": "{name} vem do GitHub. Você só pode publicar as habilidades que criou.",
 } as const satisfies PartialTranslation<typeof source>;
