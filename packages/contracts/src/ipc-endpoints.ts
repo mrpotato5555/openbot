@@ -1659,6 +1659,9 @@ export const IPC_ENDPOINTS = {
     createServerClaim: request<undefined, ServerClaim>()("hosted-servers:create-server-claim"),
   },
   localServers: {
+    recoveryAvailable: request<undefined, boolean>()("local-servers:recovery-available"),
+    restoreDefault: request<undefined, void>()("local-servers:restore-default"),
+    discardDefault: request<undefined, void>()("local-servers:discard-default"),
     create: request<string, ServerSummary>()("local-servers:create"),
     restart: request<string, void>()("local-servers:restart"),
     delete: request<string, void>()("local-servers:delete"),
@@ -1845,7 +1848,7 @@ export const IPC_ENDPOINTS = {
     listArchivedTasks: scopedRequest<ListArchivedAgentTasksInput, ArchivedAgentTasksPage>()(
       "agent:tasks:list-archived",
     ),
-    readTask: scopedRequest<AgentTaskInput, ConversationSnapshot>()("agent:tasks:read"),
+    readTask: scopedRequest<AgentTaskInput & { openingChat?: true }, ConversationSnapshot>()("agent:tasks:read"),
     readTaskPage: scopedRequest<ReadAgentTaskPageInput, AgentTaskPage>()("agent:tasks:read-page"),
     readTaskAround: scopedRequest<ReadAgentTaskAroundInput, AgentTaskWindow>()("agent:tasks:read-around"),
     startTask: scopedRequest<StartAgentTaskInput, AgentTask>()("agent:tasks:start"),
