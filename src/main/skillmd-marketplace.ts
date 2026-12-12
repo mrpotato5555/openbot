@@ -5,7 +5,7 @@ import { MAX_BYTES } from "./skill-package";
 
 const API_ORIGIN = "https://api.skillmd.com";
 const DEFAULT_LIMIT = 30;
-const MAX_LIMIT = 50;
+const MAX_LIMIT = 100;
 const MAX_QUERY_LENGTH = 200;
 const MAX_OFFSET = 10_000;
 const REQUEST_TIMEOUT_MS = 20_000;
