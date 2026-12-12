@@ -449,6 +449,7 @@ export function TrendChart(props: TrendChartProps & Readonly<{ variant: "line" |
         : [],
     );
   });
+  const hoverPositions = createMemo(() => hoverable().map((index) => layout().xs[index] ?? 0));
 
   const rowKeys = createMemo(() => props.data.map((row) => xKey(xCell(row, props.x))));
   const followed = createChartSync(
@@ -562,10 +563,7 @@ export function TrendChart(props: TrendChartProps & Readonly<{ variant: "line" |
         onPointerMove={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           const indexes = hoverable();
-          const nearest = nearestIndex(
-            indexes.map((index) => layout().xs[index] ?? 0),
-            event.clientX - bounds.left,
-          );
+          const nearest = nearestIndex(hoverPositions(), event.clientX - bounds.left);
           hover.select(nearest === null ? null : (indexes[nearest] ?? null), event.clientY - bounds.top);
         }}
         onPointerLeave={() => hover.clear()}

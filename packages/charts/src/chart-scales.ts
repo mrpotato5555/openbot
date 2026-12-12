@@ -120,16 +120,27 @@ export function seriesValues(rows: readonly ChartRow[], series: readonly ChartSe
 }
 
 export function nearestIndex(positions: readonly number[], target: number): number | null {
-  let best: number | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  positions.forEach((position, index) => {
-    const distance = Math.abs(position - target);
-    if (distance < bestDistance) {
-      best = index;
-      bestDistance = distance;
+  let nearest: number | null = null;
+  let low = 0;
+  let high = positions.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((positions[middle] ?? 0) < target) low = middle + 1;
+    else high = middle;
+  }
+  if (positions.length > 0) {
+    nearest = low;
+    if (low > 0) {
+      const after = positions[low] ?? 0;
+      let left = low - 1;
+      const before = positions[left] ?? 0;
+      if (Math.abs(target - before) <= Math.abs(after - target)) {
+        while (left > 0 && positions[left - 1] === before) left -= 1;
+        nearest = left;
+      }
     }
-  });
-  return best;
+  }
+  return nearest;
 }
 
 function labelWidth(label: string): number {
