@@ -661,3 +661,16 @@
   margin-inline: 0;
   font-size: var(--openbot-text-sm);
 }
+
+.settings-system-prompt-row > .ui-item-content {
+  width: 100%;
+}
+
+.settings-system-prompt-row .ui-textarea-resizable {
+  width: 100%;
+}
+
+.settings-system-prompt-input {
+  width: 100%;
+  min-height: 180px;
+}
