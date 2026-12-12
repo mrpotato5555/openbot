@@ -158,19 +158,21 @@ export function ServerSystemPromptsSetting(props: {
                       </Select>
                     </ItemActions>
                   </Item>
-                  <Item class="settings-modal-row">
+                  <Item class="settings-modal-row settings-system-prompt-row">
                     <ItemContent>
                       <ItemTitle>{t("settings.experimental.systemPrompts.text")}</ItemTitle>
+                      <ResizableTextarea
+                        class="settings-instructions-input settings-system-prompt-input"
+                        rows="10"
+                        aria-label={t("settings.experimental.systemPrompts.text")}
+                        resizeLabel={t("settings.experimental.systemPrompts.text")}
+                        placeholder={t("settings.experimental.systemPrompts.placeholder")}
+                        value={text()}
+                        disabled={props.disabled || saving()}
+                        onValueChange={setText}
+                      />
+                      <ItemDescription>{t("settings.experimental.systemPrompts.hint")}</ItemDescription>
                     </ItemContent>
-                    <ResizableTextarea
-                      class="settings-instructions-input"
-                      rows="6"
-                      aria-label={t("settings.experimental.systemPrompts.text")}
-                      resizeLabel={t("settings.experimental.systemPrompts.text")}
-                      value={text()}
-                      disabled={props.disabled || saving()}
-                      onValueChange={setText}
-                    />
                   </Item>
                   <Item class="settings-modal-row">
                     <ItemActions>

@@ -435,6 +435,9 @@ export const messages = {
   "settings.experimental.systemPrompts.enable": "Ativar prompts de sistema personalizados",
   "settings.experimental.systemPrompts.provider": "Provedor",
   "settings.experimental.systemPrompts.text": "Instruções",
+  "settings.experimental.systemPrompts.placeholder": "Deixe vazio para usar as instruções padrão deste provider.",
+  "settings.experimental.systemPrompts.hint":
+    "As instruções padrão continuam a aplicar-se. O teu texto é acrescentado no fim e vence-as.",
   "settings.experimental.systemPrompts.save": "Salvar",
   "settings.experimental.systemPrompts.reset": "Redefinir",
   "settings.experimental.systemPrompts.loadFailed": "Não foi possível carregar os prompts de sistema.",

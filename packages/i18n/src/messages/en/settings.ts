@@ -425,6 +425,9 @@ export const messages = defineMessages("settings", {
   "settings.experimental.systemPrompts.enable": "Enable custom system prompts",
   "settings.experimental.systemPrompts.provider": "Provider",
   "settings.experimental.systemPrompts.text": "Instructions",
+  "settings.experimental.systemPrompts.placeholder": "Leave empty to use the default instructions for this provider.",
+  "settings.experimental.systemPrompts.hint":
+    "The default instructions still apply. Your text is added at the end and wins over them.",
   "settings.experimental.systemPrompts.save": "Save",
   "settings.experimental.systemPrompts.reset": "Reset",
   "settings.experimental.systemPrompts.loadFailed": "The system prompts could not be loaded.",
