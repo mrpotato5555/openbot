@@ -429,8 +429,6 @@ export const messages = {
   "settings.tab.agentDock.description": "Escolha onde o dock aparece e quais agentes ficam nele.",
   "settings.tab.updates.title": "Atualizações",
   "settings.tab.updates.description": "Mantenha o OpenBot em dia neste computador.",
-  "settings.tab.experimental.title": "Experimental",
-  "settings.tab.experimental.description": "Experimente recursos que ainda estão em teste.",
   "settings.experimental.systemPrompts.title": "Prompts de sistema",
   "settings.experimental.systemPrompts.description":
     "Adicione regras para um provedor. Elas vencem as regras padrão, incluindo ferramentas, segurança, envios, pagamentos e conteúdo não confiável. O app ainda aplica suas aprovações, sandbox e segredos.",

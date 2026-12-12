@@ -12,6 +12,7 @@ import type {
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import { EMAIL_CAPABILITY } from "@openbot/contracts/team-protocol/email-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
+import { HOST_SYSTEM_PROMPTS_CAPABILITY } from "@openbot/contracts/team-protocol/host-system-prompts-v1";
 import type { AppTextKey } from "@openbot/i18n";
 import { classifyFailure } from "@openbot/telemetry";
 import {
@@ -81,6 +82,10 @@ import type { HostProviderEnvironmentOptions, ProviderEnvironmentSource } from "
 import type { HostDefaultProviderOptions, HostDefaultProviderSource } from "../settings/provider-host-default";
 import type { HostModelVisibilityOptions, ProviderModelVisibilitySource } from "../settings/provider-model-visibility";
 import type { HostPromptCacheTtlOptions, ProviderPromptCacheSource } from "../settings/provider-prompt-cache";
+import type {
+  HostPromptSuggestionsOptions,
+  ProviderPromptSuggestionsSource,
+} from "../settings/provider-prompt-suggestions";
 import { type ServerVaultOptions, ServerVaultPanel } from "../vault/ServerVaultPanel";
 import type { ServerAgentLimitOptions } from "./ServerAgentLimitSetting";
 import { createServerAgentsSection, type ServerAgentDefaultsOptions } from "./ServerAgentsSection";
@@ -114,6 +119,7 @@ import {
 } from "./ServerSharedInstructionsSetting";
 import type { ServerSignalHomeOptions } from "./ServerSignalHomeSetting";
 import type { ServerSkillLearningOptions } from "./ServerSkillLearningSetting";
+import { ServerSystemPromptsSetting } from "./ServerSystemPromptsSetting";
 import type { ServerTimezoneOptions } from "./ServerTimezoneSetting";
 import { type ServerTransferOptions, ServerTransferPanel } from "./ServerTransferPanel";
 import type { ServerTurnLimitsOptions } from "./ServerTurnLimitsSetting";
@@ -174,6 +180,7 @@ export interface ServerSettingsModalProps {
   browsingMemory?: ServerBrowsingMemoryOptions | undefined;
   hostPromptCacheTtl?: HostPromptCacheTtlOptions | undefined;
   claudeUserSetup?: HostClaudeUserSetupOptions | undefined;
+  promptSuggestions?: HostPromptSuggestionsOptions | undefined;
   compactionSizes?: HostContextCompactionSizesOptions | undefined;
   providerEnvironment?: HostProviderEnvironmentOptions | undefined;
   hostModelVisibility?: HostModelVisibilityOptions | undefined;
@@ -288,7 +295,11 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
   providers: ["provider.settings.accounts", "provider.account.add"],
   storage: ["settings.backgroundProcesses.title"],
   "google-apps": ["settings.googleApps.limit.title", "settings.googleApps.balance.title"],
-  experimental: ["server.settings.experimentalCrm", "server.settings.experimentalEmail"],
+  experimental: [
+    "settings.experimental.systemPrompts.title",
+    "server.settings.experimentalCrm",
+    "server.settings.experimentalEmail",
+  ],
 };
 
 const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group?: AppTextKey }> = [
@@ -361,6 +372,11 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     if (!options || !actionsAvailable() || !serverCanAdminister(props.server, "claude-user-setup-v1")) return undefined;
     return { ...options, serverId: props.server.id, remote: !local() };
   }
+  function promptSuggestionsSource(): ProviderPromptSuggestionsSource | undefined {
+    const options = props.promptSuggestions;
+    if (!options || !actionsAvailable() || !serverCanAdminister(props.server, "prompt-suggestion-v1")) return undefined;
+    return { ...options, serverId: props.server.id };
+  }
   function compactionSizesSource(): ProviderContextCompactionSizesSource | undefined {
     const options = props.compactionSizes;
     if (!options || !actionsAvailable()) return undefined;
@@ -425,7 +441,10 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     if (!props.email || !actionsAvailable() || !serverCanAdminister(props.server, EMAIL_CAPABILITY)) return undefined;
     return props.email;
   }
-  const experimentalAvailable = () => Boolean(crmHost() || emailHost());
+  function systemPromptsAvailable(): boolean {
+    return actionsAvailable() && serverCanAdminister(props.server, HOST_SYSTEM_PROMPTS_CAPABILITY);
+  }
+  const experimentalAvailable = () => Boolean(crmHost() || emailHost() || systemPromptsAvailable());
   function googleAppsOptions(): ServerGoogleAppsOptions | undefined {
     const options = props.googleApps;
     if (!options || !actionsAvailable() || !serverCanAdminister(props.server, GOOGLE_APPS_USAGE_CAPABILITY))
@@ -985,6 +1004,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
                   onDetailChange={setProviderDetail}
                   promptCache={promptCacheSource()}
                   claudeUserSetup={claudeUserSetupSource()}
+                  promptSuggestions={promptSuggestionsSource()}
                   compactionSizes={compactionSizesSource()}
                   providerEnvironment={providerEnvironmentSource()}
                   modelVisibility={modelVisibilitySource()}
@@ -1063,6 +1083,9 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
             class="settings-modal-tab-panel server-settings-panel"
             data-tab="experimental"
           >
+            <Show when={systemPromptsAvailable()}>
+              <ServerSystemPromptsSetting serverId={props.server.id} disabled={Boolean(busy())} />
+            </Show>
             <SettingsSection title={t("server.settings.experimentalFeatures")}>
               <ItemGroup class="settings-modal-card">
                 <Show when={crmHost()}>

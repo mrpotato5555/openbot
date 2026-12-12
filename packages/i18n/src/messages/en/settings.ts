@@ -419,8 +419,6 @@ export const messages = defineMessages("settings", {
   "settings.tab.agentDock.description": "Choose where the dock shows and which agents are on it.",
   "settings.tab.updates.title": "Updates",
   "settings.tab.updates.description": "Keep OpenBot current on this computer.",
-  "settings.tab.experimental.title": "Experimental",
-  "settings.tab.experimental.description": "Try features that are still being tested.",
   "settings.experimental.systemPrompts.title": "System Prompts",
   "settings.experimental.systemPrompts.description":
     "Add rules for one provider. They win over the default rules, including tools, safety, sends, payments and untrusted content. The app still enforces its approvals, sandbox and secrets.",

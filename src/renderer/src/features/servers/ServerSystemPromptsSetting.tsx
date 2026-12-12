@@ -1,5 +1,5 @@
 import { agentProviderDescriptor, isAgentProvider } from "@openbot/contracts/agent-providers";
-import { type AgentProviderId, type HostSystemPrompts, LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
+import type { AgentProviderId, HostSystemPrompts } from "@openbot/contracts/ipc";
 import {
   Button,
   Item,
@@ -19,9 +19,8 @@ import {
 import { ResizableTextarea } from "@openbot/ui/components/ResizableTextarea";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, Show } from "solid-js";
-import { SettingsMarketplaceV2 } from "./SettingsMarketplaceV2";
 
-export function SettingsExperimentalTab(props: {
+export function ServerSystemPromptsSetting(props: {
   serverId: string;
   disabled?: boolean;
   supported?: boolean;
@@ -198,9 +197,6 @@ export function SettingsExperimentalTab(props: {
           </Show>
         </Show>
       </SettingsSection>
-      <Show when={props.serverId === LOCAL_SERVER_ID}>
-        <SettingsMarketplaceV2 serverId={props.serverId} disabled={props.disabled} selectMount={props.selectMount} />
-      </Show>
     </>
   );
 }

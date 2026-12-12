@@ -20,7 +20,6 @@ import type {
   ServerSummary,
   UpdateStatus,
 } from "@openbot/contracts/ipc";
-import { HOST_SYSTEM_PROMPTS_CAPABILITY } from "@openbot/contracts/team-protocol/host-system-prompts-v1";
 import {
   Alert,
   AlertActions,
@@ -60,7 +59,6 @@ import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { useI18n } from "../../i18n-context";
 import { ComputerUseSetup } from "../computer-use/ComputerUseSetup";
 import { DefaultServerRecovery } from "../servers/DefaultServerRecovery";
-import { serverSupportsCapability } from "../servers/server-capabilities";
 import type { CodexLiveAccess } from "../speech/codex-live-access";
 import type { LiveVoiceAccountChoice } from "./LiveVoiceAccountRow";
 import { licenseContactUs, trackLicenseEvent } from "./license-analytics";
@@ -70,7 +68,6 @@ import { createProfileActivityStore } from "./profile-activity-store";
 import { renderProfileShareImage } from "./profile-share-image";
 import { type AgentDockSettingsModel, SettingsAgentDockTab } from "./SettingsAgentDockTab";
 import { SettingsDynamicIslandTab } from "./SettingsDynamicIslandTab";
-import { SettingsExperimentalTab } from "./SettingsExperimentalTab";
 import { SettingsGeneralTab } from "./SettingsGeneralTab";
 import { SettingsKeyboardTab } from "./SettingsKeyboardTab";
 import { SettingsNotificationsTab } from "./SettingsNotificationsTab";
@@ -518,15 +515,6 @@ export function SettingsModal(props: SettingsModalProps) {
             onOpenWhatsNew={props.onOpenWhatsNew}
             value={props.value}
             onUpdateSetting={updateSetting}
-          />
-        </Tabs.Content>
-        <Tabs.Content value="experimental" class="settings-modal-tab-panel" data-tab="experimental">
-          {preferencesLoadError()}
-          <SettingsExperimentalTab
-            serverId={props.activeServer?.id ?? "local"}
-            disabled={props.activeServer === undefined}
-            supported={serverSupportsCapability(props.activeServer, HOST_SYSTEM_PROMPTS_CAPABILITY)}
-            selectMount={modalElement}
           />
         </Tabs.Content>
       </SettingsDialogShell>
