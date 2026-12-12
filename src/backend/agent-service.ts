@@ -266,7 +266,7 @@ import {
 import { CustomEndpoints, MODEL_REMOVED_RETURN_CAUSE, toEndpointChangeFailed } from "./agent/custom-endpoints";
 import type { AgentDashboardPages } from "./agent/dashboard-page-tools";
 import type { AgentDashboard } from "./agent/dashboard-tools";
-import { agentNamesById, displayMessageReferences, type TagReferenceSource } from "./agent/delivery-content";
+import { requestPreview, type TagReferenceSource } from "./agent/delivery-content";
 import { DeltaBuffer } from "./agent/delta-buffer";
 import type { SectionTeammates } from "./agent/developer-instructions";
 import { DrainScheduler } from "./agent/drain-scheduler";
@@ -544,6 +544,7 @@ export interface AgentServiceOptions {
   contextCompactionTimeoutMs?: number;
   cacheExpiryCompactionDelayMs?: number;
   cacheExpiryCompaction?: () => boolean;
+  promptSuggestions?: () => boolean;
   contextCompactionSize?: (provider: AgentProvider) => number | null;
   providerIdleRelease?: ProviderIdleRelease;
   mediaApprovalCredits?: () => MediaApprovalCreditsSetting;
@@ -953,6 +954,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       },
     });
     this.#messageDeletion = new MessageDeletion({
+      agentsChanged: () => this.#emit({ type: "agents-changed", agents: this.listAgents() }),
       store,
       mailbox,
       conversation: this.#conversation,
@@ -2394,6 +2396,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ),
         taskForThread: (threadId) => this.#tasks.taskForThread(threadId),
         inMessagingLane: (agentId, threadId) => this.messaging.inMessagingLane(agentId, threadId),
+        promptSuggestions: () => options.promptSuggestions?.() ?? false,
         isRoutineThread: (threadId) => this.#tasks.isRoutineThreadId(threadId),
         taskOpen: (taskId) => this.#tasks.threadId(taskId) !== null,
         taskBackgroundLost: (taskId) =>
@@ -3514,7 +3517,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const models = agent ? this.#agentModels(agent) : this.#endpoints.available();
       const model = agent
         ? models.find((candidate) => candidate.id === agent.model && candidate.provider === provider)
-        : this.#offeredStartingModel(provider, models);
+        : (lightModel(provider, models) ?? this.#offeredStartingModel(provider, models));
       if (!model) return yield* new ProfileGenerationFailed({ cause: new Error(sourceText("error.provider.noModel")) });
       if (this.#stopping)
         return yield* new ProfileGenerationFailed({ cause: new Error(sourceText("error.backend.shuttingDown")) });
@@ -3979,6 +3982,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (this.#profileClients.busy()) return yield* failed(sourceText("error.workflow.modelBusy"));
       const models = this.#endpoints.available().filter((model) => model.provider === provider);
       const model =
+        lightModel(provider, models) ??
         models.find((candidate) => candidate.id === agentProviderDescriptor(provider).defaultModel) ??
         this.#offeredStartingModel(provider, models);
       if (!model) return yield* failed(sourceText("error.provider.noModel"));
@@ -7427,7 +7431,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #sideCodexModel(): AgentModelOption | undefined {
     const models = this.#endpoints.available().filter((model) => model.provider === "codex");
     const model =
-      models.find((candidate) => candidate.id === agentProviderDescriptor("codex").defaultModel) ?? models[0];
+      lightModel("codex", models) ??
+      models.find((candidate) => candidate.id === agentProviderDescriptor("codex").defaultModel) ??
+      models[0];
     if (!model) return undefined;
     return model.supportedReasoningEfforts.includes("low") ? { ...model, defaultReasoningEffort: "low" } : model;
   }
@@ -8394,12 +8400,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       yield* this.#store
         .updatePreview(
           agent.id,
-          displayMessageReferences(
-            delivery.delivery.text,
-            delivery.delivery.attachments,
-            agentNamesById(this.#store.list()),
-            { fileHeadings: false },
-          ) || delivery.delivery.attachments.map((item) => item.name).join(", "),
+          requestPreview(delivery.delivery.text, delivery.delivery.attachments, this.#store.list()),
         )
         .pipe(
           Effect.catch((failure) =>
