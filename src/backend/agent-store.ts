@@ -1522,12 +1522,24 @@ export class AgentStore {
     id: string,
   ): Effect.fn.Return<void, StoredStateFailure> {
     try {
-      this.#requireAgent(id).preview = "";
-      this.#persist("agent.preview-updated");
+      const apply = this.stageDeletedPreview(id, "");
+      apply?.();
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
   }, Effect.uninterruptible).bind(this);
+
+  stageDeletedPreview(id: string, replacement: string, expected?: string): (() => void) | undefined {
+    const agent = this.#requireAgent(id);
+    if (expected !== undefined && agent.preview !== expected.slice(0, AGENT_PREVIEW_MAX_LENGTH)) return;
+    const preview = replacement.slice(0, AGENT_PREVIEW_MAX_LENGTH);
+    if (preview === agent.preview) return;
+    const agents = this.#state.agents.map((item) => (item === agent ? { ...agent, preview } : item));
+    this.#database.replaceAgents(`agents:agent.preview-updated:${randomUUID()}`, agents, "agent.preview-updated");
+    return () => {
+      agent.preview = preview;
+    };
+  }
 
   #readStateEffect = Effect.fn("AgentStore.readState")(function* (
     this: AgentStore,
