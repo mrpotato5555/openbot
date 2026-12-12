@@ -1,4 +1,4 @@
-import type { SkillmdSkillPage, SkillmdSkillQuery, SkillmdSkillSummary } from "@openbot/contracts/ipc";
+import type { SkillCategory, SkillmdSkillPage, SkillmdSkillQuery, SkillmdSkillSummary } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { MAX_BYTES } from "./skill-package";
@@ -18,6 +18,8 @@ export interface SkillmdSkillDetail {
   name: string;
   verified: boolean;
   bundleUrl: string;
+  category: string;
+  license: string | null;
 }
 
 interface SkillmdRawSkill {
@@ -37,6 +39,8 @@ interface SkillmdDetailResponse {
   title: string;
   verified: boolean;
   bundleUrl: string;
+  category: string;
+  license: string | null;
 }
 
 export async function searchSkillmd(query: SkillmdSkillQuery): Promise<SkillmdSkillPage> {
@@ -75,6 +79,8 @@ export async function fetchSkillmdDetail(slug: string): Promise<SkillmdSkillDeta
     name: detail.title,
     verified: detail.verified,
     bundleUrl: detail.bundleUrl,
+    category: detail.category,
+    license: detail.license,
   };
 }
 
@@ -121,6 +127,8 @@ function decodeDetailResponse(value: unknown): SkillmdDetailResponse {
     title: value.title,
     verified: value.verified === true,
     bundleUrl: requireBundleUrl(value.bundle_url),
+    category: isString(value.category) ? value.category : "",
+    license: isString(value.license) ? value.license : null,
   };
 }
 
@@ -171,4 +179,29 @@ async function fetchWithTimeout(url: string, timeout: number, headers: Record<st
 
 function clampInteger(value: number, minimum: number, maximum: number): number {
   return Number.isFinite(value) ? Math.min(Math.max(Math.trunc(value), minimum), maximum) : minimum;
+}
+
+export function skillmdCategory(value: string): SkillCategory {
+  const category = value.trim().toLowerCase();
+  if (category === "docs" || category.includes("writing") || category.includes("document")) return "documents";
+  if (category === "design" || category.includes("design")) return "design";
+  if (category === "research" || category.includes("research")) return "research";
+  if (category === "data" || category.includes("analytic")) return "data-analytics";
+  if (category.includes("automat") || category === "integrations" || category === "devops") return "automation";
+  if (category === "coding" || category.includes("develop") || category.includes("engineer") || category === "web")
+    return "coding";
+  if (category.includes("productiv") || category === "product" || category === "marketing" || category === "finance")
+    return "productivity";
+  return "other";
+}
+
+export function skillmdSlug(name: string): string {
+  const value = name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-|-$/gu, "")
+    .slice(0, 64);
+  return value || "skill";
 }

@@ -3438,8 +3438,14 @@ const githubSkillsAdmin: Pick<
   | "listLibrary"
   | "deleteLibrarySkills"
   | "localLibrary"
+  | "searchSkillmdCatalog"
+  | "skillmdDetail"
+  | "installSkillmd"
 > = {
   localLibrary: new LocalSkillLibrary(join(root, "skill-library"), () => agents),
+  searchSkillmdCatalog: () => Effect.succeed({ skills: [], nextCursor: null }),
+  skillmdDetail: () => Effect.die("unused"),
+  installSkillmd: () => Effect.die("unused"),
   listLibrary: () =>
     Effect.succeed([
       {

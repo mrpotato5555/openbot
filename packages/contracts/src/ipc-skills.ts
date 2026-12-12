@@ -96,6 +96,22 @@ export interface InstallSkillmdSkillInput {
   slug: string;
 }
 
+export interface HostSkillmdMarketplace {
+  version: 1;
+  enabled: boolean;
+}
+
+export const EMPTY_HOST_SKILLMD_MARKETPLACE: HostSkillmdMarketplace = { version: 1, enabled: false };
+
+export function isHostSkillmdMarketplace(value: unknown): value is HostSkillmdMarketplace {
+  return isDynamicRecord(value) && value.version === 1 && isBoolean(value.enabled);
+}
+
+export function decodeHostSkillmdMarketplace(value: unknown): HostSkillmdMarketplace {
+  if (!isHostSkillmdMarketplace(value)) throw new Error("Invalid SkillMD marketplace setting.");
+  return { version: 1, enabled: value.enabled };
+}
+
 export interface SkillSubmission {
   showCreatorAvatar?: boolean;
   id: string;

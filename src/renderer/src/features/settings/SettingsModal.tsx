@@ -20,7 +20,6 @@ import type {
   ServerSummary,
   UpdateStatus,
 } from "@openbot/contracts/ipc";
-import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import {
   Alert,
   AlertActions,
@@ -71,7 +70,6 @@ import { type AgentDockSettingsModel, SettingsAgentDockTab } from "./SettingsAge
 import { SettingsDynamicIslandTab } from "./SettingsDynamicIslandTab";
 import { SettingsGeneralTab } from "./SettingsGeneralTab";
 import { SettingsKeyboardTab } from "./SettingsKeyboardTab";
-import { SettingsMarketplaceV2 } from "./SettingsMarketplaceV2";
 import { SettingsNotificationsTab } from "./SettingsNotificationsTab";
 import { SettingsVoiceTab } from "./SettingsVoiceTab";
 import { dynamicIslandSettingsShown, navItem, navItems, type SettingsTab, settingsTabShown } from "./settings-tabs";
@@ -518,17 +516,6 @@ export function SettingsModal(props: SettingsModalProps) {
             value={props.value}
             onUpdateSetting={updateSetting}
           />
-        </Tabs.Content>
-
-        <Tabs.Content value="experimental" class="settings-modal-tab-panel" data-tab="experimental">
-          {preferencesLoadError()}
-          <Show when={props.activeServer?.id === LOCAL_SERVER_ID}>
-            <SettingsMarketplaceV2
-              serverId={props.activeServer?.id ?? LOCAL_SERVER_ID}
-              disabled={props.activeServer === undefined}
-              selectMount={modalElement}
-            />
-          </Show>
         </Tabs.Content>
       </SettingsDialogShell>
     </Tabs.Root>
