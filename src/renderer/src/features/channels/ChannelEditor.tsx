@@ -43,6 +43,8 @@ import { actionToast } from "../../action-toast";
 import { useChannels } from "./channels-context";
 import { matchesAgentSearch, toggleChannelMember } from "./channels-draft";
 
+const PARALLEL_JOBS_OPTIONS: string[] = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
 interface ChannelEditorProps {
   memoryCount: number;
   routineCount: number;
@@ -208,6 +210,7 @@ export function ChannelEditor(props: ChannelEditorProps) {
       instructions: instructionsTooLong(fields.instructions) ? current.instructions : fields.instructions,
       members: current.members.map((member) => ({ agentId: member.agentId })),
       leadAgentId: current.leadAgentId,
+      parallelJobs: current.parallelJobs,
     };
   }
 
@@ -529,6 +532,24 @@ export function ChannelEditor(props: ChannelEditorProps) {
           onBlur={saveText("instructions")}
         />
         <InstructionsLimit text={fields.instructions} />
+      </SettingsField>
+      <SettingsField label={t("channel.settings.parallelJobs")}>
+        <Select<string>
+          options={PARALLEL_JOBS_OPTIONS}
+          value={String(channel()?.parallelJobs ?? 1)}
+          onChange={(value) =>
+            void commit((draft) => {
+              draft.parallelJobs = Number(value);
+            })
+          }
+          disabled={channel()?.archived === true}
+          itemComponent={(selectProps) => <SelectItem item={selectProps.item}>{selectProps.item.rawValue}</SelectItem>}
+        >
+          <SelectTrigger aria-label={t("channel.settings.parallelJobs")}>
+            <SelectValue<string>>{(state) => state.selectedOption()}</SelectValue>
+          </SelectTrigger>
+          <SelectContent />
+        </Select>
       </SettingsField>
       <Show when={channels.browserSupported()}>
         <SettingsField label={t("channel.settings.browser")}>

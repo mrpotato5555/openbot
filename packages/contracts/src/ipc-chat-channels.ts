@@ -9,8 +9,12 @@ import { type DynamicRecord, isDynamicRecord, isOneOf, isString } from "./runtim
 export const CHANNEL_CHATS_CAPABILITY = "channel-chats-v1";
 export const CHANNEL_DELETE_CAPABILITY = "channel-delete-v1";
 export const CHANNEL_TASK_CANCEL_CAPABILITY = "channel-task-cancel-v1";
+export const CHANNEL_PARALLEL_JOBS_CAPABILITY = "channel-parallel-jobs-v1";
 export const SIGNED_OUT_CHANNEL_MEMBER_ID = "local";
 export const CHANNEL_PARALLEL_LIMIT = 2;
+export const DEFAULT_CHANNEL_PARALLEL_JOBS = 1;
+export const MAX_CHANNEL_PARALLEL_JOBS = 8;
+export const MAX_CHANNEL_AGENT_PARALLEL_JOBS = 4;
 export const CHANNEL_ASSIGNMENT_LIMIT = 8;
 export const CHANNEL_ASSIGNMENT_LIMIT_ERROR =
   "The automatic assignment limit was reached. Continue or reassign this task.";
@@ -59,6 +63,15 @@ export interface ChannelDraft {
   browser?: ChannelBrowser;
   email?: ChannelEmail;
   icon?: ChannelIcon | null;
+  parallelJobs?: number;
+}
+
+export function isChannelParallelJobs(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_CHANNEL_PARALLEL_JOBS;
+}
+
+export function channelParallelJobs(channel: Pick<ChannelDraft, "parallelJobs">): number {
+  return isChannelParallelJobs(channel.parallelJobs) ? channel.parallelJobs : DEFAULT_CHANNEL_PARALLEL_JOBS;
 }
 
 export type ChannelBrowser = { kind: "members" } | { kind: "none" } | { kind: "member"; agentId: string };
@@ -207,7 +220,14 @@ export const CHANNEL_WAIT_FOLDER_NAME_LIMIT = 255;
 
 export type ChannelTaskWait =
   | { taskId: string; agentId: string; reason: "agent-busy"; channelId: string; channelName: string }
-  | { taskId: string; agentId: string; reason: "channel-full"; workingAgentIds?: string[] }
+  | {
+      taskId: string;
+      agentId: string;
+      reason: "channel-full";
+      limit?: number;
+      running?: number;
+      workingAgentIds?: string[];
+    }
   | {
       taskId: string;
       agentId: string;
@@ -328,6 +348,7 @@ export function isChannelDraft(
     (value.leadAgentId === null ||
       (isIdentifier(value.leadAgentId) && value.members.some((member) => member.agentId === value.leadAgentId))) &&
     (value.icon === undefined || value.icon === null || isChannelIcon(value.icon)) &&
+    (value.parallelJobs === undefined || isChannelParallelJobs(value.parallelJobs)) &&
     browserIsMember(value.browser, value.members) &&
     emailIsMember(value.email, value.members)
   );
@@ -356,7 +377,7 @@ export function isChannelIcon(value: unknown): value is ChannelIcon {
 }
 
 function draftFields(draft: ChannelDraft): ChannelDraft {
-  const { name, title, instructions, members, leadAgentId, isolated, browser, email, icon } = draft;
+  const { name, title, instructions, members, leadAgentId, isolated, browser, email, icon, parallelJobs } = draft;
   return {
     name,
     title,
@@ -367,6 +388,7 @@ function draftFields(draft: ChannelDraft): ChannelDraft {
     ...(browser === undefined ? {} : { browser }),
     ...(email === undefined ? {} : { email }),
     ...(icon === undefined ? {} : { icon }),
+    ...(parallelJobs === undefined ? {} : { parallelJobs }),
   };
 }
 
@@ -552,10 +574,12 @@ function isChannelTaskWait(value: unknown): value is ChannelTaskWait {
   if (value.reason === "agent-working") return true;
   if (value.reason === "channel-full")
     return (
-      value.workingAgentIds === undefined ||
-      (Array.isArray(value.workingAgentIds) &&
-        value.workingAgentIds.length <= CHANNEL_WAIT_AGENT_LIMIT &&
-        value.workingAgentIds.every(isIdentifier))
+      (value.limit === undefined || (typeof value.limit === "number" && Number.isInteger(value.limit))) &&
+      (value.running === undefined || (typeof value.running === "number" && Number.isInteger(value.running))) &&
+      (value.workingAgentIds === undefined ||
+        (Array.isArray(value.workingAgentIds) &&
+          value.workingAgentIds.length <= CHANNEL_WAIT_AGENT_LIMIT &&
+          value.workingAgentIds.every(isIdentifier)))
     );
   if (value.reason === "resource")
     return (
