@@ -659,6 +659,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.skills.noneHint": "A skill teaches an agent one task. Add one below, or create your own.",
   "marketplace.skills.sourceLabel": "Source",
   "marketplace.skills.source.all": "All",
+  "marketplace.skills.installed": "Installed",
   "marketplace.skills.source.verified": "Verified",
   "marketplace.skills.recommended": "Recommended",
   "marketplace.skills.source.public": "Public",

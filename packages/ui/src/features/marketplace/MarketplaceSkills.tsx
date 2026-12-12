@@ -46,13 +46,7 @@ import {
   userSkills,
   useSkillWords,
 } from "./marketplace-skill-state";
-import {
-  type MarketplaceNavigation,
-  type MarketplaceScope,
-  type SkillGroup,
-  type SkillSource,
-  sourceVerified,
-} from "./marketplace-view";
+import type { MarketplaceNavigation, MarketplaceScope, SkillGroup, SkillSource } from "./marketplace-view";
 
 const GROUP_LIMIT = 6;
 const PAGE_SIZE = 24;
@@ -70,6 +64,11 @@ const SOURCE_LABEL = {
   verified: "marketplace.skills.source.verified",
   public: "marketplace.skills.source.public",
 } as const satisfies Record<SkillSource, AppTextKey>;
+const SKILL_TABS = ["all", "installed"] as const;
+const SKILL_TAB_LABEL = {
+  all: "marketplace.skills.source.all",
+  installed: "marketplace.skills.installed",
+} as const satisfies Record<(typeof SKILL_TABS)[number], AppTextKey>;
 
 function sourceOfValue(value: string): SkillSource | null {
   return SOURCES.find((source) => source === value) ?? null;
@@ -311,16 +310,25 @@ export function SourceSwitch(props: { value: SkillSource | null; onChange: (sour
   );
 }
 
-function SkillSourceSwitch(props: { nav: MarketplaceNavigation }) {
+function SkillTabSwitch(props: { nav: MarketplaceNavigation }) {
+  const { t } = useText();
   return (
-    <SourceSwitch
-      value={props.nav.state.skillSource}
-      onChange={(source) =>
-        props.nav.set((draft) => {
-          draft.skillSource = source;
-        })
+    <SlidingTabs.Root
+      value={props.nav.state.skillTab}
+      onChange={(value: string) =>
+        moveView("swap", () =>
+          props.nav.set((draft) => {
+            draft.skillTab = value === "installed" ? "installed" : "all";
+          }),
+        )
       }
-    />
+    >
+      <SlidingTabs.List class="marketplace-skill-source" aria-label={t("marketplace.skills.sourceLabel")}>
+        <For each={SKILL_TABS}>
+          {(tab) => <SlidingTabs.Trigger value={tab}>{t(SKILL_TAB_LABEL[tab])}</SlidingTabs.Trigger>}
+        </For>
+      </SlidingTabs.List>
+    </SlidingTabs.Root>
   );
 }
 
@@ -511,7 +519,7 @@ export function SkillLibrary(props: { scope: MarketplaceScope; noMatch: JSX.Elem
               {t("marketplace.description.skills")}
             </Text>
           </div>
-          <SkillSourceSwitch nav={nav()} />
+          <SkillTabSwitch nav={nav()} />
         </div>
         <div class="marketplace-toolbar">
           <MarketplaceSearch nav={nav()} placeholder={searchHint()} />
@@ -535,18 +543,19 @@ function SkillCatalog(props: { scope: MarketplaceScope; rows: SkillRows; noMatch
   const model = () => props.scope.model;
   const rows = props.rows;
   const searching = () => nav().state.query.trim() !== "";
+  const installed = () => nav().state.skillTab === "installed";
   const showYours = () =>
     model().agents().length > 0 && (rows.mine().length > 0 || (!searching() && rows.all().length === 0));
   const seeAll = (group: SkillGroup) => nav().go({ kind: "skillGroup", group });
   const more = (skills: readonly MarketplaceSkillSummary[]) =>
     skills.length > GROUP_LIMIT || props.scope.skills.hasMore();
-  const shown = () => (showYours() ? rows.mine().length : 0) + rows.available().length;
+  const shown = () => (installed() ? rows.mine().length : rows.available().length);
   return (
     <div class="marketplace-stack">
       <Show when={nav().state.missingListing === "skill"}>
         <MissingNotice>{t("marketplace.skills.missing")}</MissingNotice>
       </Show>
-      <Show when={showYours()}>
+      <Show when={installed() && showYours()}>
         <section class="marketplace-app-group" aria-labelledby="marketplace-skills-yours">
           <GroupHead
             id="marketplace-skills-yours"
@@ -560,30 +569,35 @@ function SkillCatalog(props: { scope: MarketplaceScope; rows: SkillRows; noMatch
           </Show>
         </section>
       </Show>
-      <Show when={nav().state.skillSource === null}>
+      <Show when={installed() && !showYours()}>
+        <NoSkills />
+      </Show>
+      <Show when={installed()}>
         <UnusedLibrarySkills model={model()} query={nav().state.query} />
       </Show>
-      <ListingPanel
-        listing={props.scope.skills}
-        loadingLabel={t("marketplace.loading.skills")}
-        count={shown()}
-        paged={false}
-        empty={props.noMatch}
-      >
-        <For each={rows.byCategory()} keyed={(group) => group.category}>
-          {(group) => (
-            <section class="marketplace-app-group" aria-labelledby={`marketplace-skills-${group().category}`}>
-              <GroupHead
-                id={`marketplace-skills-${group().category}`}
-                label={t(CATEGORY_LABELS[group().category])}
-                more={more(group().skills)}
-                onSeeAll={() => seeAll(group().category)}
-              />
-              <CatalogRows scope={props.scope} rows={rows} skills={group().skills.slice(0, GROUP_LIMIT)} />
-            </section>
-          )}
-        </For>
-      </ListingPanel>
+      <Show when={!installed()}>
+        <ListingPanel
+          listing={props.scope.skills}
+          loadingLabel={t("marketplace.loading.skills")}
+          count={shown()}
+          paged={false}
+          empty={props.noMatch}
+        >
+          <For each={rows.byCategory()} keyed={(group) => group.category}>
+            {(group) => (
+              <section class="marketplace-app-group" aria-labelledby={`marketplace-skills-${group().category}`}>
+                <GroupHead
+                  id={`marketplace-skills-${group().category}`}
+                  label={t(CATEGORY_LABELS[group().category])}
+                  more={more(group().skills)}
+                  onSeeAll={() => seeAll(group().category)}
+                />
+                <CatalogRows scope={props.scope} rows={rows} skills={group().skills.slice(0, GROUP_LIMIT)} />
+              </section>
+            )}
+          </For>
+        </ListingPanel>
+      </Show>
     </div>
   );
 }
@@ -690,14 +704,13 @@ function createFeatured(
     version++;
   });
   createEffect(
-    () => sourceVerified(scope.nav.state.skillSource),
-    (verified) => {
+    () => scope.nav.state.skillTab,
+    () => {
       const current = ++version;
       void untrack(() =>
         scope.model.listSkills({
           featured: true,
           category,
-          ...(verified === undefined ? {} : { verified }),
           sort: "installs",
           limit: FEATURED_LIMIT,
         }),
@@ -734,7 +747,6 @@ function CategoryPage(props: { scope: MarketplaceScope; category: SkillCategory 
     query: () => nav().state.query,
     category: () => category,
     sort: () => nav().state.skillSort,
-    verified: () => sourceVerified(nav().state.skillSource),
   });
   const rows = createSkillRows(props.scope, () => listing.items());
   const pickedFeatured = createFeatured(props.scope, category, rows.available);
@@ -843,7 +855,7 @@ export function SkillGroupPage(props: { scope: MarketplaceScope; group: SkillGro
             </Text>
           </Show>
         </div>
-        <SkillSourceSwitch nav={nav()} />
+        <SkillTabSwitch nav={nav()} />
       </header>
       <div class="marketplace-toolbar marketplace-skill-group-bar">
         <MarketplaceSearch nav={nav()} label={t("marketplace.skills.searchIn", { name: label() })} />

@@ -678,6 +678,7 @@ export const messages = {
   "marketplace.skills.noneHint": "Uma habilidade ensina uma tarefa a um agente. Adicione uma abaixo ou crie a sua.",
   "marketplace.skills.sourceLabel": "Origem",
   "marketplace.skills.source.all": "Todas",
+  "marketplace.skills.installed": "Instaladas",
   "marketplace.skills.source.verified": "Verificadas",
   "marketplace.skills.recommended": "Recomendada",
   "marketplace.skills.source.public": "Públicas",
