@@ -28,8 +28,13 @@ reaches the renderer.
 A request carries a `state` and one to ten questions:
 
 - `noul`: the probability that a yes/no statement is true, 0 to 1.
-- `choice`: one option from a set, with probabilities and confidence.
-- `score`: a position on an ordered rubric, with probabilities and confidence.
+- `choice`: one option from a set, with probabilities and confidence. `criteria` is an object of
+  option to description.
+- `score`: a position on an ordered rubric, with probabilities and confidence. `criteria` is an
+  ordered array of level names.
+
+The answer carries a `type`, a `confidence`, and the probabilities. A `score` is fractional, and its
+`legend` maps each level index to its name.
 
 ## Workflow conditions
 
@@ -51,7 +56,7 @@ A condition can use a decision model:
 - choose the provider and model;
 - set the default threshold (0.5);
 - choose whether a failure stops the step or falls back to the text model;
-- test a sample state and one yes/no question.
+- test a sample state with a yes/no, choice or score question, and a question and options you edit.
 
 The setting is per host, owner or admin only, and hidden when the host does not advertise
 `host-decision-models-v1`.
