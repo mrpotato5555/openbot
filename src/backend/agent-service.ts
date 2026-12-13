@@ -218,6 +218,7 @@ import { AGENT_THREAD_READS_LIMIT } from "@openbot/contracts/team-protocol/agent
 import type { AttentionQueueItem } from "@openbot/contracts/team-protocol/attention-queue-v1";
 import { browserPermissionRequests } from "@openbot/contracts/team-protocol/browser-permissions-v1";
 import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
+import type { ClientComputerInfo } from "@openbot/contracts/team-protocol/client-computer-v1";
 import { ContextCompactRefusedError } from "@openbot/contracts/team-protocol/context-compact-v1";
 import { ContextResetBusyError } from "@openbot/contracts/team-protocol/context-reset-v1";
 import {
@@ -252,6 +253,7 @@ import type { AgentBrowserProfiles } from "./agent/browser-profile-tool";
 import { BrowserUploads } from "./agent/browser-uploads";
 import type { ChatVisualPreviewHost } from "./agent/chat-visual-preview";
 import type { ClientBrowser } from "./agent/client-browser-tools";
+import type { ClientComputer } from "./agent/client-computer-tools";
 import { CodexIdleSessions } from "./agent/codex-idle-sessions";
 import type { SetCommitCoAuthor } from "./agent/commit-co-author-tool";
 import { ContextCompaction, type ContextCompactionReport, compactsOnRequest } from "./agent/context-compaction";
@@ -583,6 +585,7 @@ export interface AgentServiceOptions {
   browserProfiles?: (() => AgentBrowserProfiles | null) | undefined;
   agentFolders?: (() => AgentFolderGrants | null) | undefined;
   clientBrowser?: ClientBrowser | null;
+  clientComputer?: ClientComputer | null;
   crm?: (() => CrmHandle | null) | undefined;
   crmAgentVisibleToMembers?: ((agentId: string) => boolean) | undefined;
   personCanAdminister?: ((personId: string) => boolean) | undefined;
@@ -771,6 +774,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #geminiLive: GeminiLiveVoice;
   readonly #liveVoiceRelayed = new Map<string, LiveVoiceRelayed>();
   readonly #fromChrome = new Set<string>();
+  readonly #clientComputer: ClientComputer | null;
   readonly #closedQuestionNotes = new Map<string, { threadId: string; titles: readonly string[] }>();
   readonly #queue: QueueControls;
   readonly #attachments: AttachmentGateway;
@@ -812,6 +816,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   constructor(options: AgentServiceOptions) {
     super();
+    this.#clientComputer = options.clientComputer ?? null;
     this.#mcpAgentAccess = options.mcpAgentAccess;
     this.#sharedInstructions = options.sharedInstructions;
     this.#usageReportWorkerPath = options.usageReportWorkerPath ?? null;
@@ -2172,6 +2177,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         tagReferences: (agentId, threadId) => this.#tagReferences(agentId, threadId),
         liveVoiceRelayed: (deliveryId) => this.#liveVoiceRelayed.get(deliveryId) ?? null,
         fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
+        sharedComputers: (memberId) => this.#sharedComputers(memberId),
         closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
         isStopping: () => this.#stopping,
         isDeleting: (agentId) => this.#removal.deleting().has(agentId),
@@ -2306,6 +2312,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         tagReferences: (agentId, threadId) => this.#tagReferences(agentId, threadId),
         liveVoiceRelayed: (deliveryId) => this.#liveVoiceRelayed.get(deliveryId) ?? null,
         fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
+        sharedComputers: (memberId) => this.#sharedComputers(memberId),
         closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
         turnSession: (turnId) => this.#turn.turnSession(turnId),
         asksUserInTurn: (agentId, threadId, turnId) => this.#attention.asksUserInTurn(agentId, threadId, turnId),
@@ -2559,6 +2566,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ...(options.browserProfiles === undefined ? {} : { browserProfiles: options.browserProfiles }),
       ...(options.agentFolders === undefined ? {} : { agentFolders: options.agentFolders }),
       ...(options.clientBrowser === undefined ? {} : { clientBrowser: options.clientBrowser }),
+      ...(options.clientComputer === undefined ? {} : { clientComputer: options.clientComputer }),
       fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
       ...(options.crm === undefined ? {} : { crm: options.crm }),
       ...(options.crmAgentVisibleToMembers === undefined
@@ -9151,6 +9159,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           (failure) => new AgentLifecycleFailed({ operation: "respondToBrowserTakeover", cause: failure.cause }),
         ),
       );
+  }
+
+  #sharedComputers(memberId: string | undefined): readonly ClientComputerInfo[] {
+    return memberId === undefined ? [] : (this.#clientComputer?.computers(memberId) ?? []);
   }
 
   #emitError(

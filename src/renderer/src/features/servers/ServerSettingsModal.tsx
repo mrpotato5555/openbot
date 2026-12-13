@@ -94,6 +94,7 @@ import { createServerAgentsSection, type ServerAgentDefaultsOptions } from "./Se
 import { createServerAuditSection, type ServerAuditOptions } from "./ServerAuditSection";
 import type { ServerBrowsingMemoryOptions } from "./ServerBrowsingMemorySetting";
 import { type CompanySignInCalls, createServerCompanySignInSection } from "./ServerCompanySignInSection";
+import type { ServerComputerAccessOptions } from "./ServerComputerAccessSetting";
 import { ServerCrmSetting } from "./ServerCrmSetting";
 import { ServerDecisionModelsSetting } from "./ServerDecisionModelsSetting";
 import { ServerDesktopPanel } from "./ServerDesktopPanel";
@@ -194,6 +195,7 @@ export interface ServerSettingsModalProps {
   agentDefaults?: ServerAgentDefaultsOptions | undefined;
   routineFeed?: ServerRoutineFeedOptions | undefined;
   browserProfiles?: ServerBrowserProfilesOptions | undefined;
+  computerAccess?: ServerComputerAccessOptions | undefined;
   vault?: ServerVaultOptions | undefined;
   crm?: CrmHost | undefined;
   email?: EmailHost | undefined;
@@ -266,6 +268,7 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
     "server.settings.name",
     "server.settings.logo",
     "server.settings.remoteChatContent",
+    "server.settings.email",
     "server.settings.hostKeyTitle",
     "server.settings.leaveTitle",
     "server.settings.removeTitle",
@@ -304,7 +307,6 @@ const SECTION_ROWS: Partial<Record<Section, readonly AppTextKey[]>> = {
     "server.settings.skillmdMarketplace.title",
     "server.settings.decisionModels.title",
     "server.settings.experimentalCrm",
-    "server.settings.experimentalEmail",
   ],
 };
 
@@ -457,7 +459,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     return actionsAvailable() && serverCanAdminister(props.server, HOST_DECISION_MODELS_CAPABILITY);
   }
   const experimentalAvailable = () =>
-    Boolean(crmHost() || emailHost() || systemPromptsAvailable() || skillmdAvailable() || decisionModelsAvailable());
+    Boolean(crmHost() || systemPromptsAvailable() || skillmdAvailable() || decisionModelsAvailable());
   function googleAppsOptions(): ServerGoogleAppsOptions | undefined {
     const options = props.googleApps;
     if (!options || !actionsAvailable() || !serverCanAdminister(props.server, GOOGLE_APPS_USAGE_CAPABILITY))
@@ -882,7 +884,24 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         }
       >
         <Tabs.Content value="general" class="settings-modal-tab-panel server-settings-panel" data-tab="general">
-          <general.Panel />
+          <general.Panel
+            features={
+              <Show when={emailHost()}>
+                {(email) => (
+                  <SettingsSection title={t("server.settings.email")}>
+                    <ItemGroup class="settings-modal-card">
+                      <ServerEmailSetting
+                        host={email()}
+                        disabled={Boolean(busy())}
+                        defaultMailbox={serverHasEmailMultiAccount(props.server)}
+                        run={run}
+                      />
+                    </ItemGroup>
+                  </SettingsSection>
+                )}
+              </Show>
+            }
+          />
         </Tabs.Content>
         <Show when={memory.available()}>
           <Tabs.Content value="memory" class="settings-modal-tab-panel server-settings-panel" data-tab="memory">
@@ -1113,16 +1132,6 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
                 </Show>
                 <Show when={crmHost()}>
                   {(crm) => <ServerCrmSetting host={crm()} disabled={Boolean(busy())} run={run} />}
-                </Show>
-                <Show when={emailHost()}>
-                  {(email) => (
-                    <ServerEmailSetting
-                      host={email()}
-                      disabled={Boolean(busy())}
-                      defaultMailbox={serverHasEmailMultiAccount(props.server)}
-                      run={run}
-                    />
-                  )}
                 </Show>
               </ItemGroup>
             </SettingsSection>
