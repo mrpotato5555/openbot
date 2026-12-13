@@ -5,12 +5,17 @@ import {
   type AgentProviderRef,
   type ContextCompactionSizes,
   type ContextCompactionSizeUpdate,
+  DECISION_MODELS,
+  type DecisionModelOption,
+  type DecisionRequest,
+  type DecisionResponse,
   decodeAgentAccessSnapshot,
   decodeContextCompactionSizes,
   decodeContextCompactionSizeUpdate,
   decodeHostAgentLimit,
   decodeHostAgentMemoryLimit,
   decodeHostBrowsingMemory,
+  decodeHostDecisionSettings,
   decodeHostMemoryReview,
   decodeHostPersonality,
   decodeHostRemoteChatContent,
@@ -29,6 +34,7 @@ import {
   decodeProviderModelVisibility,
   decodeServerAuditLog,
   type HostAgentLimitInput,
+  type HostDecisionSettings,
   type HostPersonality,
   type HostSharedInstructions,
   type HostSystemPrompts,
@@ -41,6 +47,9 @@ import {
   hostMemoryReview,
   hostRemoteChatContent,
   hostSkillLearning,
+  isDecisionModelOption,
+  isDecisionRequest,
+  isDecisionResponse,
   isPromptCacheTtl,
   isProviderEnvironmentProvider,
   isSkillLearningMode,
@@ -99,6 +108,10 @@ import {
   CONTEXT_COMPACTION_SIZES_ROUTES,
 } from "@openbot/contracts/team-protocol/context-compaction-sizes-v1";
 import type { TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
+import {
+  HOST_DECISION_MODELS_CAPABILITY,
+  HOST_DECISION_MODELS_ROUTES,
+} from "@openbot/contracts/team-protocol/decision-models-v1";
 import {
   decodeGoogleAppsUsageResponse,
   GOOGLE_APPS_USAGE_CAPABILITY,
@@ -201,6 +214,7 @@ import type { BrowsingMemoryPreferenceStore } from "../browsing-memory-preferenc
 import type { CacheExpiryCompactionControl } from "../cache-expiry-compaction-preference-store";
 import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-store";
 import type { ContextCompactionSizesControl } from "../context-compaction-sizes-preference-store";
+import type { DecisionService } from "../decision-service";
 import type { GoogleAppsUsageControl } from "../google-apps-allowance";
 import type { HostAgentLimitSetting } from "../host-agent-limit-preference-store";
 import type { HostService } from "../host-service";
@@ -220,6 +234,7 @@ import type { RemoteRequestInit } from "../remote-server-client";
 import { predatesRemoteChatContent } from "../remote-server-summaries";
 import type { RemoteWorkflowError } from "../remote-service-effects";
 import type { ServerAuditStore } from "../server-audit-store";
+import { parseServerDecisionSettings, type ServerDecisionPreferenceStore } from "../server-decision-preference-store";
 import { parseServerPersonality, type ServerPersonalityPreferenceStore } from "../server-personality-preference-store";
 import {
   parseServerSharedInstructions,
@@ -270,6 +285,8 @@ interface HostAdminIpcDependencies {
   serverSharedInstructions: Pick<ServerSharedInstructionsPreferenceStore, "get" | "set">;
   serverSystemPrompts: Pick<ServerSystemPromptsPreferenceStore, "get" | "set">;
   serverSkillmdMarketplace: Pick<ServerSkillmdMarketplacePreferenceStore, "get" | "set">;
+  serverDecision: Pick<ServerDecisionPreferenceStore, "get" | "set">;
+  decision: Pick<DecisionService, "ask">;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
   skillLearning: SkillLearningPreferenceStore;
@@ -305,6 +322,8 @@ export function hostAdminIpcHandlers({
   hostTurnLimits,
   hostAgentLimit,
   serverPersonality,
+  serverDecision,
+  decision,
   serverSharedInstructions,
   serverSystemPrompts,
   serverSkillmdMarketplace,
@@ -403,6 +422,46 @@ export function hostAdminIpcHandlers({
       throw new Error(sourceText("error.team.skillmdMarketplaceUnsupported"));
     return runCauseEffect(
       remoteServers.request(serverId, route, decodeHostSkillmdMarketplace, { method: "POST", body }),
+    );
+  }
+  function remoteDecisionSettings(
+    serverId: string,
+    route: string,
+    body: Record<string, never> | HostDecisionSettings,
+  ): Promise<HostDecisionSettings> {
+    if (!remoteServers.supportsCapability(serverId, HOST_DECISION_MODELS_CAPABILITY))
+      throw new Error(sourceText("error.decision.notConfigured"));
+    return runCauseEffect(remoteServers.request(serverId, route, decodeHostDecisionSettings, { method: "POST", body }));
+  }
+  function remoteDecisionModels(serverId: string): Promise<DecisionModelOption[]> {
+    if (!remoteServers.supportsCapability(serverId, HOST_DECISION_MODELS_CAPABILITY))
+      throw new Error(sourceText("error.decision.notConfigured"));
+    return runCauseEffect(
+      remoteServers.request(
+        serverId,
+        HOST_DECISION_MODELS_ROUTES.models,
+        (value): DecisionModelOption[] => {
+          if (!Array.isArray(value) || !value.every(isDecisionModelOption))
+            throw new Error(sourceText("error.decision.invalidResponse"));
+          return value;
+        },
+        { method: "POST", body: {} },
+      ),
+    );
+  }
+  function remoteDecisionTest(serverId: string, request: DecisionRequest): Promise<DecisionResponse> {
+    if (!remoteServers.supportsCapability(serverId, HOST_DECISION_MODELS_CAPABILITY))
+      throw new Error(sourceText("error.decision.notConfigured"));
+    return runCauseEffect(
+      remoteServers.request(
+        serverId,
+        HOST_DECISION_MODELS_ROUTES.test,
+        (value): DecisionResponse => {
+          if (!isDecisionResponse(value)) throw new Error(sourceText("error.decision.invalidResponse"));
+          return value;
+        },
+        { method: "POST", body: request },
+      ),
     );
   }
   function remoteMemoryLimit(serverId: string, route: string, body: { limit?: number }) {
@@ -746,6 +805,32 @@ export function hostAdminIpcHandlers({
         remote: (setting, serverId) =>
           remoteSkillmdMarketplace(serverId, HOST_SKILLMD_MARKETPLACE_ROUTES.update, setting),
       }),
+      getDecisionSettings: scopedQueryHandler({
+        local: () => serverDecision.get(),
+        remote: (serverId) => remoteDecisionSettings(serverId, HOST_DECISION_MODELS_ROUTES.settings, {}),
+      }),
+      setDecisionSettings: scopedHandler(parseServerDecisionSettings, {
+        local: (settings) => runCauseEffect(serverDecision.set(settings)),
+        remote: (settings, serverId) => remoteDecisionSettings(serverId, HOST_DECISION_MODELS_ROUTES.update, settings),
+      }),
+      getDecisionModels: scopedQueryHandler({
+        local: () => [...DECISION_MODELS],
+        remote: (serverId) => remoteDecisionModels(serverId),
+      }),
+      testDecision: scopedHandler(
+        (value): DecisionRequest => {
+          if (!isDecisionRequest(value)) throw new Error(sourceText("error.decision.invalidResponse"));
+          return value;
+        },
+        {
+          local: (request) => {
+            const settings = serverDecision.get();
+            if (!settings.enabled) throw new Error(sourceText("error.decision.notConfigured"));
+            return runCauseEffect(decision.ask(request, settings.timeoutMs));
+          },
+          remote: (request, serverId) => remoteDecisionTest(serverId, request),
+        },
+      ),
       getAgentMemoryLimit: scopedQueryHandler({
         local: () => hostAgentMemoryLimit(agentMemoryLimit.get()),
         remote: (serverId) => remoteMemoryLimit(serverId, AGENT_MEMORY_LIMIT_ROUTES.settings, {}),

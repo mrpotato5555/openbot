@@ -273,6 +273,7 @@ import { DASHBOARD_PAGE_PUBLISH_FOLDER, DashboardPagePublisher } from "./dashboa
 import { DashboardPagesService } from "./dashboard-pages-service";
 import { DashboardService } from "./dashboard-service";
 import { whileDatabaseCheckWindowShows } from "./database-check-window";
+import { DecisionService } from "./decision-service";
 import { MCP_OAUTH_REDIRECT_URL } from "./deep-link-router";
 import { desktopRulesAgentEventLevel, desktopShowsAgentEvent } from "./desktop-notifications";
 import { DetachedBrowserWindow } from "./detached-browser-window";
@@ -510,6 +511,7 @@ import type { UncleanExitProperties } from "./run-marker";
 import { ScreenCapturer } from "./screen-capture";
 import type { SecretStorageCipher } from "./secret-storage-cipher";
 import { SERVER_AUDIT_FILE, ServerAuditStore, serverAuditNames } from "./server-audit-store";
+import { ServerDecisionPreferenceStore } from "./server-decision-preference-store";
 import { AGENT_PROCESS_VARIABLE, agentProcessEnvironment, ServerMemory } from "./server-memory";
 import { ServerMode, type ServerModeEnvironment } from "./server-mode";
 import { ServerPersonalityPreferenceStore } from "./server-personality-preference-store";
@@ -635,6 +637,7 @@ const SIDEBAR_PINS_FILE = "openbot-sidebar-pins-v1.json";
 const HOST_TURN_LIMITS_PREFERENCE_FILE = "openbot-host-turn-limits-v1.json";
 const HOST_AGENT_LIMIT_PREFERENCE_FILE = "openbot-host-agent-limit-v1.json";
 const SERVER_PERSONALITY_PREFERENCE_FILE = "openbot-server-personality-v1.json";
+const SERVER_DECISION_PREFERENCE_FILE = "openbot-server-decision-models-v1.json";
 const SERVER_SHARED_INSTRUCTIONS_PREFERENCE_FILE = "openbot-server-shared-instructions-v1.json";
 const SERVER_SYSTEM_PROMPTS_PREFERENCE_FILE = "openbot-server-system-prompts-v1.json";
 const SERVER_SKILLMD_MARKETPLACE_PREFERENCE_FILE = "openbot-server-skillmd-marketplace-v1.json";
@@ -871,6 +874,8 @@ export interface ApplicationServices {
   hostTurnLimits: HostTurnLimitsPreferenceStore;
   hostAgentLimit: HostAgentLimitSetting;
   serverPersonality: ServerPersonalityPreferenceStore;
+  serverDecision: ServerDecisionPreferenceStore;
+  decisionService: DecisionService;
   serverSharedInstructions: ServerSharedInstructionsPreferenceStore;
   serverSystemPrompts: ServerSystemPromptsPreferenceStore;
   serverSkillmdMarketplace: ServerSkillmdMarketplacePreferenceStore;
@@ -1827,6 +1832,9 @@ export async function createApplicationServices({
   const serverPersonality = new ServerPersonalityPreferenceStore(
     join(app.getPath("userData"), SERVER_PERSONALITY_PREFERENCE_FILE),
   );
+  const serverDecision = new ServerDecisionPreferenceStore(
+    join(app.getPath("userData"), SERVER_DECISION_PREFERENCE_FILE),
+  );
   const serverSharedInstructions = new ServerSharedInstructionsPreferenceStore(
     join(app.getPath("userData"), SERVER_SHARED_INSTRUCTIONS_PREFERENCE_FILE),
   );
@@ -1912,6 +1920,7 @@ export async function createApplicationServices({
       hostSignalHome.load(),
       hostTurnLimits.load(),
       serverPersonality.load(),
+      serverDecision.load(),
       serverSharedInstructions.load(),
       serverSystemPrompts.load(),
       serverSkillmdMarketplace.load(),
@@ -2082,6 +2091,7 @@ export async function createApplicationServices({
   if (credentialLoadError) {
     logger.warn(`OpenBot could not read the provider key file (${credentialLoadError.name}). It was left unchanged.`);
   }
+  const decisionService = new DecisionService({ apiKey: () => providerCredentials.get("opencode") });
   const providerEnvironmentSetting = providerEnvironmentControl(providerEnvironment, providerCredentials, (provider) =>
     service.providerSpawnSettingsChanged(provider).pipe(
       Effect.catch((failure) =>
@@ -2916,6 +2926,28 @@ export async function createApplicationServices({
             message: failure.cause instanceof Error ? failure.cause.message : sourceText("error.workflow.modelFailed"),
           })),
         ),
+      decide: (input) => {
+        const settings = serverDecision.get();
+        if (!settings.enabled) return Effect.fail({ message: sourceText("error.decision.notConfigured") });
+        return decisionService
+          .ask(
+            {
+              model: input.model,
+              state: input.state,
+              questions: { condition: { type: "noul", instructions: input.question } },
+            },
+            input.timeoutMs ?? settings.timeoutMs,
+          )
+          .pipe(
+            Effect.map((response) => ({
+              model: response.model,
+              probability: response.answers.condition?.noul ?? 0,
+            })),
+            Effect.mapError((failure) => ({
+              message: failure.cause instanceof Error ? failure.cause.message : sourceText("error.decision.failed"),
+            })),
+          );
+      },
       chooseTextModel: (request) =>
         service.chooseWorkflowModel(request).pipe(
           Effect.mapError((failure) => ({
@@ -4075,6 +4107,8 @@ export async function createApplicationServices({
       sharedInstructions: serverSharedInstructions,
       systemPrompts: serverSystemPrompts,
       skillmdMarketplace: serverSkillmdMarketplace,
+      serverDecision,
+      decision: decisionService,
       memoryLimit: agentMemoryLimitSetting,
       memoryReview,
       skillLearning,
@@ -5367,6 +5401,8 @@ export async function createApplicationServices({
     hostTurnLimits,
     hostAgentLimit,
     serverPersonality,
+    serverDecision,
+    decisionService,
     serverSharedInstructions,
     serverSystemPrompts,
     serverSkillmdMarketplace,
