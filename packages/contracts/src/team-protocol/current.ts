@@ -1094,6 +1094,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [VOICE_AGENT_PREPARE_CAPABILITY, V10],
   [CLIENT_COMPUTER_CAPABILITY, V10],
   [WORKFLOWS_EMAIL_CAPABILITY, V10],
+  [CHANNEL_PARALLEL_JOBS_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);
