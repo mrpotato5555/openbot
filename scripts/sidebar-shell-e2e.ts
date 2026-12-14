@@ -102,7 +102,7 @@ function parseProbeFacts(value: unknown): {
   darwin: boolean;
   settingsHidden: boolean;
   railLogo: boolean;
-  footerButtons: { count: number; uniform: boolean; heights: string[]; odd: string[] } | null;
+  footerButtons: { count: number; uniform: boolean; heights: string[]; odd: string[]; minGap: number | null } | null;
 } {
   assert.ok(typeof value === "object" && value !== null, "the probe did not return an object");
   if (!("leftColumn" in value) || !("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
@@ -177,6 +177,7 @@ function parseProbeFacts(value: unknown): {
       "uniform" in value.footerButtons &&
       "heights" in value.footerButtons &&
       "odd" in value.footerButtons &&
+      "minGap" in value.footerButtons &&
       typeof value.footerButtons.count === "number" &&
       typeof value.footerButtons.uniform === "boolean" &&
       Array.isArray(value.footerButtons.heights) &&
@@ -186,6 +187,10 @@ function parseProbeFacts(value: unknown): {
             uniform: value.footerButtons.uniform,
             heights: value.footerButtons.heights,
             odd: value.footerButtons.odd,
+            minGap:
+              "minGap" in value.footerButtons && typeof value.footerButtons.minGap === "number"
+                ? value.footerButtons.minGap
+                : null,
           }
         : null,
   };
@@ -302,7 +307,10 @@ async function main() {
     record("rail-logo-removed", facts.railLogo === false, `rail logo present=${facts.railLogo}`);
     record(
       "footer-buttons-uniform",
-      facts.footerButtons !== null && facts.footerButtons.count > 0 && facts.footerButtons.uniform,
+      facts.footerButtons !== null &&
+        facts.footerButtons.count > 0 &&
+        facts.footerButtons.uniform &&
+        (facts.footerButtons.minGap === null || facts.footerButtons.minGap >= 7),
       `footer buttons=${JSON.stringify(facts.footerButtons)}`,
     );
     await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });

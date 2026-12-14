@@ -628,53 +628,53 @@ export function PageRail(props: PageRailProps) {
           </For>
           <RailMoreMenu pages={pages()} current={props.current} pinned={props.pinned} onPinChange={props.onPinChange} />
         </div>
+        <div class="window-rail-usage-group">
+          <Show when={props.serverResources}>
+            {(resources) => (
+              <RailServerResources
+                resources={resources()}
+                always={shown("serverResources")}
+                onAlwaysChange={serverResourcesAlwaysChange()}
+              />
+            )}
+          </Show>
+          <For each={ringLayout().shown} keyed={(ring) => ring.provider}>
+            {(ring) => (
+              <RailUsage
+                groups={[ring()]}
+                pace={props.usagePace}
+                onOpen={props.onUsage}
+                onRefresh={props.onRefreshUsage}
+              />
+            )}
+          </For>
+          <For each={props.customAgentUsage ?? []} keyed={(row) => row.id}>
+            {(row) => <CustomAgentUsageButton row={row()} onOpen={props.onUsage} />}
+          </For>
+          <For each={props.mediaCredits ?? []} keyed={(row) => row.key}>
+            {(row) => <MediaCreditsButton row={row()} onOpen={() => props.onMediaCredits?.(row().provider)} />}
+          </For>
+          <Show when={shown("credits") && props.onCredits}>
+            {(onCredits) => (
+              <CreditsRailButton
+                balance={props.creditBalance}
+                welcome={props.creditWelcome}
+                current={props.current === "credits"}
+                agents={props.creditAgents}
+                onAgentsChange={props.onCreditAgentsChange}
+                ask={props.creditAsk}
+                onAskChange={props.onCreditAskChange}
+                walletName={props.creditWalletName}
+                onMove={props.onCreditMove}
+                onOpenPrices={props.onCreditPrices}
+                creditModels={props.creditModels}
+                onOpen={() => onCredits()()}
+              />
+            )}
+          </Show>
+        </div>
         <div class="window-rail-end">
           <div class="window-rail-group">
-            <div class="window-rail-usage-group">
-              <Show when={props.serverResources}>
-                {(resources) => (
-                  <RailServerResources
-                    resources={resources()}
-                    always={shown("serverResources")}
-                    onAlwaysChange={serverResourcesAlwaysChange()}
-                  />
-                )}
-              </Show>
-              <For each={ringLayout().shown} keyed={(ring) => ring.provider}>
-                {(ring) => (
-                  <RailUsage
-                    groups={[ring()]}
-                    pace={props.usagePace}
-                    onOpen={props.onUsage}
-                    onRefresh={props.onRefreshUsage}
-                  />
-                )}
-              </For>
-              <For each={props.customAgentUsage ?? []} keyed={(row) => row.id}>
-                {(row) => <CustomAgentUsageButton row={row()} onOpen={props.onUsage} />}
-              </For>
-              <For each={props.mediaCredits ?? []} keyed={(row) => row.key}>
-                {(row) => <MediaCreditsButton row={row()} onOpen={() => props.onMediaCredits?.(row().provider)} />}
-              </For>
-              <Show when={shown("credits") && props.onCredits}>
-                {(onCredits) => (
-                  <CreditsRailButton
-                    balance={props.creditBalance}
-                    welcome={props.creditWelcome}
-                    current={props.current === "credits"}
-                    agents={props.creditAgents}
-                    onAgentsChange={props.onCreditAgentsChange}
-                    ask={props.creditAsk}
-                    onAskChange={props.onCreditAskChange}
-                    walletName={props.creditWalletName}
-                    onMove={props.onCreditMove}
-                    onOpenPrices={props.onCreditPrices}
-                    creditModels={props.creditModels}
-                    onOpen={() => onCredits()()}
-                  />
-                )}
-              </Show>
-            </div>
             <Show when={shown("marketplace") && props.onMarketplace}>
               {(onMarketplace) => (
                 <RailButton
