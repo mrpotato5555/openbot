@@ -1,0 +1,212 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { createOpenBotLogger } from "@openbot/logging";
+import { withoutElectronRuntimeFlags } from "./electron-spawn-env";
+
+const logger = createOpenBotLogger("sidebar-shell-e2e");
+
+const projectRoot = resolve(import.meta.dirname, "..");
+const reportPath = resolve(projectRoot, ".openbot-build", "sidebar-shell", "report.json");
+const storybookPort = Number(process.env.OPENBOT_SHELL_E2E_STORYBOOK_PORT ?? 6006);
+const electronBinary = resolve(projectRoot, "node_modules", "electron", "dist", "electron");
+const probeScript = resolve(projectRoot, "scripts", "sidebar-shell-probe.cjs");
+
+type StyleFacts = {
+  exists: boolean;
+  order: number;
+  borderRadius: string;
+  borderTopWidth: string;
+  backgroundColor: string;
+  backdropFilter: string;
+  flexDirection: string;
+};
+
+const storyUrl = `http://127.0.0.1:${storybookPort}/iframe.html?id=app--playground&viewMode=story`;
+
+async function waitForStorybook(port: number, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/index.json`);
+      if (response.ok) return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      continue;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`storybook did not answer on port ${port}`);
+}
+
+function readStyleFacts(value: unknown): StyleFacts | null {
+  if (typeof value !== "object" || value === null) return null;
+  if (!("exists" in value) || !("order" in value) || !("borderRadius" in value)) return null;
+  if (!("borderTopWidth" in value) || !("backgroundColor" in value) || !("backdropFilter" in value)) return null;
+  if (!("flexDirection" in value)) return null;
+  if (
+    typeof value.exists !== "boolean" ||
+    typeof value.order !== "number" ||
+    typeof value.borderRadius !== "string" ||
+    typeof value.borderTopWidth !== "string" ||
+    typeof value.backgroundColor !== "string" ||
+    typeof value.backdropFilter !== "string" ||
+    typeof value.flexDirection !== "string"
+  ) {
+    return null;
+  }
+  return {
+    exists: value.exists,
+    order: value.order,
+    borderRadius: value.borderRadius,
+    borderTopWidth: value.borderTopWidth,
+    backgroundColor: value.backgroundColor,
+    backdropFilter: value.backdropFilter,
+    flexDirection: value.flexDirection,
+  };
+}
+
+function readChildFacts(value: unknown): { borderRadius: string; borderTopWidth: string } | null {
+  if (typeof value !== "object" || value === null) return null;
+  if (!("borderRadius" in value) || !("borderTopWidth" in value)) return null;
+  if (typeof value.borderRadius !== "string" || typeof value.borderTopWidth !== "string") return null;
+  return { borderRadius: value.borderRadius, borderTopWidth: value.borderTopWidth };
+}
+
+function parseProbeFacts(value: unknown): {
+  footer: StyleFacts;
+  usageGroup: StyleFacts;
+  featuresGroup: StyleFacts;
+  addButton: StyleFacts;
+  headerActions: StyleFacts;
+  headerActionsFirstChild: { borderRadius: string; borderTopWidth: string } | null;
+  noBlur: boolean;
+} {
+  assert.ok(typeof value === "object" && value !== null, "the probe did not return an object");
+  if (!("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
+    throw new Error("the probe facts are missing the rail facts");
+  }
+  if (!("addButton" in value) || !("headerActions" in value) || !("headerActionsFirstChild" in value)) {
+    throw new Error("the probe facts are missing the header facts");
+  }
+  const footer = readStyleFacts(value.footer);
+  const usageGroup = readStyleFacts(value.usageGroup);
+  const featuresGroup = readStyleFacts(value.featuresGroup);
+  const addButton = readStyleFacts(value.addButton);
+  const headerActions = readStyleFacts(value.headerActions);
+  assert.ok(footer && usageGroup && featuresGroup && addButton && headerActions, "the probe facts are malformed");
+  return {
+    footer,
+    usageGroup,
+    featuresGroup,
+    addButton,
+    headerActions,
+    headerActionsFirstChild: readChildFacts(value.headerActionsFirstChild),
+    noBlur: "noBlur" in value && value.noBlur === true,
+  };
+}
+
+async function main() {
+  const checks: { name: string; ok: boolean; detail: string }[] = [];
+  const record = (name: string, ok: boolean, detail: string) => {
+    checks.push({ name, ok, detail });
+    if (!ok) logger.error(`${name}: ${detail}`);
+  };
+
+  const storybook = spawn("bun", ["run", "--cwd", projectRoot, "storybook", "--", "--no-open"], {
+    cwd: projectRoot,
+    env: { ...withoutElectronRuntimeFlags(process.env) },
+    stdio: "ignore",
+    shell: false,
+  });
+
+  try {
+    await waitForStorybook(storybookPort, 180_000);
+
+    const probe = spawn(
+      electronBinary,
+      [probeScript, storyUrl, "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+      {
+        cwd: projectRoot,
+        env: { ...withoutElectronRuntimeFlags(process.env), DISPLAY: process.env.DISPLAY ?? ":0" },
+        stdio: ["ignore", "pipe", "ignore"],
+        shell: false,
+      },
+    );
+    const output = await new Promise<string>((resolveOutput, rejectOutput) => {
+      let buffer = "";
+      probe.stdout.on("data", (chunk: Buffer) => {
+        buffer += chunk.toString();
+      });
+      probe.once("error", rejectOutput);
+      probe.once("exit", () => resolveOutput(buffer));
+    });
+
+    const marker = output.lastIndexOf("SIDEBAR_SHELL_FACTS:");
+    assert.ok(marker >= 0, `the probe produced no facts: ${output.slice(-400)}`);
+    const facts = parseProbeFacts(JSON.parse(output.slice(marker + "SIDEBAR_SHELL_FACTS:".length)));
+
+    record(
+      "footer-island-exists",
+      facts.footer.exists,
+      `.app-left-footer ${facts.footer.exists ? "found" : "missing"}`,
+    );
+    record(
+      "footer-has-island-radius",
+      facts.footer.exists && facts.footer.borderRadius === "18px",
+      `.app-left-footer border-radius=${facts.footer.borderRadius}`,
+    );
+    record(
+      "footer-has-glass-border",
+      facts.footer.exists && facts.footer.borderTopWidth === "1px",
+      `.app-left-footer border-top-width=${facts.footer.borderTopWidth}`,
+    );
+    record(
+      "footer-has-glass-blur",
+      (facts.footer.exists && facts.footer.backdropFilter !== "none") || facts.noBlur,
+      `.app-left-footer backdrop-filter=${facts.footer.backdropFilter} no-blur=${facts.noBlur}`,
+    );
+    record(
+      "usage-group-above-features",
+      facts.usageGroup.exists && facts.featuresGroup.exists && facts.usageGroup.order < facts.featuresGroup.order,
+      `usage order=${facts.usageGroup.order} features order=${facts.featuresGroup.order}`,
+    );
+    record(
+      "usage-group-is-a-row",
+      facts.usageGroup.exists && facts.usageGroup.flexDirection === "row",
+      `.window-rail-usage-group flex-direction=${facts.usageGroup.flexDirection}`,
+    );
+    record(
+      "add-button-is-glass",
+      facts.addButton.exists && facts.addButton.backgroundColor !== "rgb(240, 240, 240)",
+      `.sidebar-new-button background=${facts.addButton.backgroundColor}`,
+    );
+    record(
+      "add-button-is-round",
+      facts.addButton.exists && facts.addButton.borderRadius === "999px",
+      `.sidebar-new-button border-radius=${facts.addButton.borderRadius}`,
+    );
+    record(
+      "header-actions-have-bubbles",
+      facts.headerActions.exists &&
+        facts.headerActionsFirstChild?.borderRadius === "999px" &&
+        facts.headerActionsFirstChild?.borderTopWidth === "1px",
+      `.conversation-header-actions child=${JSON.stringify(facts.headerActionsFirstChild)}`,
+    );
+
+    await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });
+    await writeFile(reportPath, `${JSON.stringify({ checks, facts }, null, 2)}\n`, "utf8");
+
+    const failed = checks.filter((check) => !check.ok);
+    logger.info(`sidebar shell checks: ${checks.length - failed.length}/${checks.length} passed`);
+    assert.equal(failed.length, 0, `sidebar shell checks failed: ${failed.map((check) => check.name).join(", ")}`);
+  } finally {
+    storybook.kill();
+  }
+}
+
+main().catch((error: unknown) => {
+  logger.error(String(error instanceof Error ? error.message : error));
+  process.exitCode = 1;
+});
