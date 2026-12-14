@@ -214,6 +214,7 @@
     "perf:schedule": "bun scripts/routine-schedule-perf-e2e.ts",
     "perf:joined-stream": "bun scripts/joined-stream-perf-e2e.ts",
     "perf:long-transcript": "bun scripts/long-transcript-perf-e2e.ts",
+    "test:sidebar-shell": "bun scripts/sidebar-shell-e2e.ts",
     "preview": "bun scripts/preview.ts",
     "storybook": "bun scripts/dev-storybook.ts",
     "build-storybook": "NODE_OPTIONS=--max-old-space-size=4096 storybook build",
