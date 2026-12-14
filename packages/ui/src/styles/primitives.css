@@ -559,6 +559,7 @@
   border-radius: var(--openbot-radius-lg);
   outline: 0;
   background: var(--openbot-bg-control);
+  box-shadow: var(--openbot-shadow-inset-soft);
   color: var(--openbot-text-primary);
   font-family: var(--openbot-font-sans);
   font-size: var(--openbot-text-md);
@@ -1253,7 +1254,9 @@ html.ui-textarea-resizing {
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-card);
   background: var(--openbot-bg-surface);
-  box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
+  box-shadow:
+    inset 0 1px 0 var(--openbot-glass-edge-top),
+    var(--openbot-shadow-inset-soft);
 }
 
 .ui-item-group[data-surface="subtle"] {

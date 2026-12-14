@@ -4,10 +4,26 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
+  gap: var(--openbot-space-2);
   border-bottom: 0;
   padding-block: 0;
-  padding-inline: 8px 12px;
+  padding-inline: var(--openbot-space-3);
   background: transparent;
+}
+
+.conversation-heading-group,
+.conversation-header-actions {
+  display: flex;
+  min-height: var(--openbot-control-sm);
+  align-items: center;
+  gap: var(--openbot-space-1);
+  border: 1px solid var(--openbot-glass-border);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
+  padding-inline: var(--openbot-space-1-5);
+  transition:
+    background-color var(--openbot-duration-normal) var(--openbot-ease-out),
+    border-color var(--openbot-duration-normal) var(--openbot-ease-out);
 }
 
 .tab-shape {
