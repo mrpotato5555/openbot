@@ -3271,6 +3271,10 @@ textarea {
   transform: none;
 }
 
+.sidebar-compact .agent-row-copy {
+  display: none;
+}
+
 .sidebar-compact :is(.sidebar-new-button, .sidebar-filter-button):dir(rtl) {
   transform: translateX(-6px) scale(0.92);
 }
