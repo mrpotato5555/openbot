@@ -25,8 +25,18 @@ app.whenReady().then(async () => {
     show: false,
     webPreferences: { offscreen: true, backgroundThrottling: false },
   });
-  await window.loadURL(url);
-  await new Promise((resolve) => setTimeout(resolve, 12000));
+  await window.loadURL(url).catch(() => undefined);
+  await new Promise((resolve) => setTimeout(resolve, 8000));
+  for (let attempt = 0; attempt < 180; attempt += 1) {
+    const ready = await window.webContents.executeJavaScript("Boolean(document.querySelector('.app-left-column'))");
+    if (ready === true) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  for (let attempt = 0; attempt < 180; attempt += 1) {
+    const ready = await window.webContents.executeJavaScript("Boolean(document.querySelector('.app-left-column'))");
+    if (ready === true) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
   const facts = await window.webContents.executeJavaScript(`
     (() => {
       const read = ${read.toString()};
@@ -37,14 +47,30 @@ app.whenReady().then(async () => {
         const style = getComputedStyle(child);
         return { borderRadius: style.borderRadius, borderTopWidth: style.borderTopWidth };
       };
+      const children = (selector) => {
+        const parent = document.querySelector(selector);
+        if (!(parent instanceof Element)) return null;
+        const list = [...parent.children];
+        const styled = list.filter((child) => {
+          const style = getComputedStyle(child);
+          return style.borderRadius === "999px" && style.borderTopWidth === "1px";
+        });
+        return { total: list.length, pill: styled.length };
+      };
       return {
+        leftColumn: read(".app-left-column"),
         footer: read(".app-left-footer"),
         usageGroup: read(".window-rail-usage-group"),
         featuresGroup: read(".app-left-footer > .window-rail > .window-rail-group"),
         addButton: read(".sidebar-new-button"),
         headerActions: read(".conversation-header-actions"),
         headerActionsFirstChild: first(".conversation-header-actions"),
+        headerActionPills: children(".conversation-header-actions"),
         noBlur: document.documentElement.hasAttribute("data-openbot-no-blur"),
+        canvas: getComputedStyle(document.body).backgroundColor,
+        overflowChip: [...document.querySelectorAll(".window-rail-usage-group *")].some(
+          (element) => element.textContent?.trim().startsWith("+"),
+        ),
       };
     })()
   `);

@@ -32,7 +32,7 @@ import { AccountUsageWindowList } from "@openbot/ui/features/account/AccountUsag
 import type { AccountUsagePaceChoice, AccountUsageProviderRow } from "@openbot/ui/features/account/account-usage-view";
 import { useText } from "@openbot/ui/text";
 import { Dynamic, type JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { CreditIcon } from "../credits/CreditIcon";
 import { CreditsRailChip } from "../credits/CreditsRailChip";
 import { RailServerResources, type RailServerResourcesData } from "./RailServerResources";
@@ -148,9 +148,6 @@ function RailButton(props: {
     </Show>
   );
 }
-
-const START_RING_PLACES = 5;
-const RAIL_MIN_FREE = 12;
 
 export interface CustomAgentUsageRailRow {
   id: string;
@@ -543,40 +540,7 @@ function RailLogo(props: { variant: AppLogoVariant; href: string | undefined }) 
 
 export function PageRail(props: PageRailProps) {
   const { t } = useText();
-  const [ringSlots, setRingSlots] = createSignal(START_RING_PLACES);
-  const ringLayout = createMemo(() => usageRingLayout(props.usageRows, ringSlots()));
-  let rail: HTMLElement | undefined;
-  let pageGroup: HTMLElement | undefined;
-  let railEnd: HTMLElement | undefined;
-  let endGroup: HTMLElement | undefined;
-  onSettled(() => {
-    if (!rail || !pageGroup || !railEnd || !endGroup) return;
-    const [nav, pagesBox, endBox, end] = [rail, pageGroup, railEnd, endGroup];
-    const measure = () => {
-      const button = end.lastElementChild;
-      if (!(button instanceof HTMLElement) || nav.hidden) return;
-      const slot = button.offsetHeight + Number.parseFloat(getComputedStyle(end).rowGap);
-      const rendered = ringLayout().shown.length + (ringLayout().more.length > 0 ? 1 : 0);
-      const endWithoutRings = endBox.offsetHeight - rendered * slot;
-      const free =
-        nav.getBoundingClientRect().bottom -
-        Number.parseFloat(getComputedStyle(nav).paddingBlockEnd) -
-        pagesBox.getBoundingClientRect().bottom -
-        endWithoutRings -
-        RAIL_MIN_FREE;
-      setRingSlots(Math.max(1, Math.floor(free / slot)));
-    };
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    });
-    for (const element of [nav, pagesBox, endBox]) observer.observe(element);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  });
+  const ringLayout = createMemo(() => usageRingLayout(props.usageRows));
   const pages = createMemo((): RailPage[] => {
     const list: RailPage[] = [];
     const { onWorkflows, onTasks, onSchedule } = props;
@@ -664,17 +628,9 @@ export function PageRail(props: PageRailProps) {
         aria-label={t("app.rail.label")}
         hidden={props.hidden}
         disabled={!props.onHiddenChange}
-        ref={(element: HTMLElement) => {
-          rail = element;
-        }}
       >
         <Show when={props.logo}>{(logo) => <RailLogo variant={logo().variant} href={logo().href} />}</Show>
-        <div
-          class="window-rail-group"
-          ref={(element) => {
-            pageGroup = element;
-          }}
-        >
+        <div class="window-rail-group">
           <RailButton label={t("app.rail.agents")} current={props.current === "agents"} onClick={props.onAgents}>
             <Bot aria-hidden="true" />
           </RailButton>
@@ -696,18 +652,8 @@ export function PageRail(props: PageRailProps) {
           </For>
           <RailMoreMenu pages={pages()} current={props.current} pinned={props.pinned} onPinChange={props.onPinChange} />
         </div>
-        <div
-          class="window-rail-end"
-          ref={(element) => {
-            railEnd = element;
-          }}
-        >
-          <div
-            class="window-rail-group"
-            ref={(element) => {
-              endGroup = element;
-            }}
-          >
+        <div class="window-rail-end">
+          <div class="window-rail-group">
             <div class="window-rail-usage-group">
               <Show when={props.serverResources}>
                 {(resources) => (
@@ -728,15 +674,6 @@ export function PageRail(props: PageRailProps) {
                   />
                 )}
               </For>
-              <Show when={ringLayout().more.length}>
-                <RailUsage
-                  groups={ringLayout().more}
-                  overflow
-                  pace={props.usagePace}
-                  onOpen={props.onUsage}
-                  onRefresh={props.onRefreshUsage}
-                />
-              </Show>
               <For each={props.customAgentUsage ?? []} keyed={(row) => row.id}>
                 {(row) => <CustomAgentUsageButton row={row()} onOpen={props.onUsage} />}
               </For>

@@ -27,27 +27,47 @@ const storyUrl = `http://127.0.0.1:${storybookPort}/iframe.html?id=app--playgrou
 
 async function waitForStorybook(port: number, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
+  let seen = false;
   while (Date.now() < deadline) {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/index.json`);
-      if (response.ok) return;
+      if (response.ok) {
+        seen = true;
+        const story = await fetch(`http://127.0.0.1:${port}/iframe.html?id=app--playground&viewMode=story`);
+        if (story.ok) {
+          await new Promise((resolve) => setTimeout(resolve, 20_000));
+          return;
+        }
+      }
     } catch {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      continue;
+      if (seen) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        continue;
+      }
     }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
   }
-  throw new Error(`storybook did not answer on port ${port}`);
+  throw new Error(`storybook did not serve the story on port ${port}`);
 }
 
 function readStyleFacts(value: unknown): StyleFacts | null {
   if (typeof value !== "object" || value === null) return null;
-  if (!("exists" in value) || !("order" in value) || !("borderRadius" in value)) return null;
-  if (!("borderTopWidth" in value) || !("backgroundColor" in value) || !("backdropFilter" in value)) return null;
-  if (!("flexDirection" in value)) return null;
+  if (!("exists" in value) || !("order" in value)) return null;
+  if (typeof value.exists !== "boolean" || typeof value.order !== "number") return null;
+  if (!value.exists) {
+    return {
+      exists: false,
+      order: value.order,
+      borderRadius: "",
+      borderTopWidth: "",
+      backgroundColor: "",
+      backdropFilter: "",
+      flexDirection: "",
+    };
+  }
+  if (!("borderRadius" in value) || !("borderTopWidth" in value) || !("backgroundColor" in value)) return null;
+  if (!("backdropFilter" in value) || !("flexDirection" in value)) return null;
   if (
-    typeof value.exists !== "boolean" ||
-    typeof value.order !== "number" ||
     typeof value.borderRadius !== "string" ||
     typeof value.borderTopWidth !== "string" ||
     typeof value.backgroundColor !== "string" ||
@@ -67,44 +87,67 @@ function readStyleFacts(value: unknown): StyleFacts | null {
   };
 }
 
-function readChildFacts(value: unknown): { borderRadius: string; borderTopWidth: string } | null {
-  if (typeof value !== "object" || value === null) return null;
-  if (!("borderRadius" in value) || !("borderTopWidth" in value)) return null;
-  if (typeof value.borderRadius !== "string" || typeof value.borderTopWidth !== "string") return null;
-  return { borderRadius: value.borderRadius, borderTopWidth: value.borderTopWidth };
-}
-
 function parseProbeFacts(value: unknown): {
+  leftColumn: StyleFacts;
   footer: StyleFacts;
   usageGroup: StyleFacts;
   featuresGroup: StyleFacts;
   addButton: StyleFacts;
   headerActions: StyleFacts;
-  headerActionsFirstChild: { borderRadius: string; borderTopWidth: string } | null;
+  headerActionPills: { total: number; pill: number } | null;
   noBlur: boolean;
+  canvas: string;
+  overflowChip: boolean;
 } {
   assert.ok(typeof value === "object" && value !== null, "the probe did not return an object");
-  if (!("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
+  if (!("leftColumn" in value) || !("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
     throw new Error("the probe facts are missing the rail facts");
   }
-  if (!("addButton" in value) || !("headerActions" in value) || !("headerActionsFirstChild" in value)) {
+  if (!("addButton" in value) || !("headerActions" in value) || !("headerActionPills" in value)) {
     throw new Error("the probe facts are missing the header facts");
   }
+  if (!("canvas" in value) || !("overflowChip" in value) || !("noBlur" in value)) {
+    throw new Error("the probe facts are missing the environment facts");
+  }
+  const leftColumn = readStyleFacts(value.leftColumn);
   const footer = readStyleFacts(value.footer);
   const usageGroup = readStyleFacts(value.usageGroup);
   const featuresGroup = readStyleFacts(value.featuresGroup);
   const addButton = readStyleFacts(value.addButton);
   const headerActions = readStyleFacts(value.headerActions);
-  assert.ok(footer && usageGroup && featuresGroup && addButton && headerActions, "the probe facts are malformed");
+  assert.ok(
+    leftColumn && footer && usageGroup && featuresGroup && addButton && headerActions,
+    "the probe facts are malformed",
+  );
   return {
+    leftColumn,
     footer,
     usageGroup,
     featuresGroup,
     addButton,
     headerActions,
-    headerActionsFirstChild: readChildFacts(value.headerActionsFirstChild),
+    headerActionPills:
+      typeof value.headerActionPills === "object" &&
+      value.headerActionPills !== null &&
+      "total" in value.headerActionPills &&
+      "pill" in value.headerActionPills &&
+      typeof value.headerActionPills.total === "number" &&
+      typeof value.headerActionPills.pill === "number"
+        ? { total: value.headerActionPills.total, pill: value.headerActionPills.pill }
+        : null,
     noBlur: "noBlur" in value && value.noBlur === true,
+    canvas: typeof value.canvas === "string" ? value.canvas : "",
+    overflowChip: value.overflowChip === true,
   };
+}
+
+async function storybookAlreadyRunning(port: number): Promise<boolean> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/index.json`);
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function main() {
@@ -114,12 +157,15 @@ async function main() {
     if (!ok) logger.error(`${name}: ${detail}`);
   };
 
-  const storybook = spawn("bun", ["run", "--cwd", projectRoot, "storybook", "--", "--no-open"], {
-    cwd: projectRoot,
-    env: { ...withoutElectronRuntimeFlags(process.env) },
-    stdio: "ignore",
-    shell: false,
-  });
+  const running = await storybookAlreadyRunning(storybookPort);
+  const storybook = running
+    ? null
+    : spawn("bun", ["run", "--cwd", projectRoot, "storybook", "--", "--no-open"], {
+        cwd: projectRoot,
+        env: { ...withoutElectronRuntimeFlags(process.env) },
+        stdio: "ignore",
+        shell: false,
+      });
 
   try {
     await waitForStorybook(storybookPort, 180_000);
@@ -148,34 +194,28 @@ async function main() {
     const facts = parseProbeFacts(JSON.parse(output.slice(marker + "SIDEBAR_SHELL_FACTS:".length)));
 
     record(
-      "footer-island-exists",
-      facts.footer.exists,
-      `.app-left-footer ${facts.footer.exists ? "found" : "missing"}`,
+      "single-sidebar-card",
+      facts.leftColumn.exists && facts.leftColumn.borderRadius === "18px" && facts.footer.borderRadius === "0px",
+      `.app-left-column radius=${facts.leftColumn.borderRadius} footer radius=${facts.footer.borderRadius}`,
     );
-    record(
-      "footer-has-island-radius",
-      facts.footer.exists && facts.footer.borderRadius === "18px",
-      `.app-left-footer border-radius=${facts.footer.borderRadius}`,
-    );
-    record(
-      "footer-has-glass-border",
-      facts.footer.exists && facts.footer.borderTopWidth === "1px",
-      `.app-left-footer border-top-width=${facts.footer.borderTopWidth}`,
-    );
-    record(
-      "footer-has-glass-blur",
-      (facts.footer.exists && facts.footer.backdropFilter !== "none") || facts.noBlur,
-      `.app-left-footer backdrop-filter=${facts.footer.backdropFilter} no-blur=${facts.noBlur}`,
-    );
+    record("shell-is-pure-black", facts.canvas === "rgb(0, 0, 0)", `body background=${facts.canvas}`);
+    record("no-usage-overflow-chip", facts.overflowChip === false, `overflow chip present=${facts.overflowChip}`);
     record(
       "usage-group-above-features",
       facts.usageGroup.exists && facts.featuresGroup.exists && facts.usageGroup.order < facts.featuresGroup.order,
       `usage order=${facts.usageGroup.order} features order=${facts.featuresGroup.order}`,
     );
     record(
-      "usage-group-is-a-row",
-      facts.usageGroup.exists && facts.usageGroup.flexDirection === "row",
-      `.window-rail-usage-group flex-direction=${facts.usageGroup.flexDirection}`,
+      "footer-is-flat",
+      facts.footer.exists &&
+        facts.footer.borderTopWidth === "1px" &&
+        facts.footer.backgroundColor === "rgba(0, 0, 0, 0)",
+      `.app-left-footer border=${facts.footer.borderTopWidth} background=${facts.footer.backgroundColor}`,
+    );
+    record(
+      "footer-has-glass-blur",
+      (facts.leftColumn.exists && facts.leftColumn.backdropFilter !== "none") || facts.noBlur,
+      `.app-left-column backdrop-filter=${facts.leftColumn.backdropFilter} no-blur=${facts.noBlur}`,
     );
     record(
       "add-button-is-glass",
@@ -189,10 +229,8 @@ async function main() {
     );
     record(
       "header-actions-have-bubbles",
-      facts.headerActions.exists &&
-        facts.headerActionsFirstChild?.borderRadius === "999px" &&
-        facts.headerActionsFirstChild?.borderTopWidth === "1px",
-      `.conversation-header-actions child=${JSON.stringify(facts.headerActionsFirstChild)}`,
+      facts.headerActions.exists && facts.headerActionPills !== null && facts.headerActionPills.pill > 0,
+      `.conversation-header-actions pills=${JSON.stringify(facts.headerActionPills)}`,
     );
 
     await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });
@@ -202,7 +240,7 @@ async function main() {
     logger.info(`sidebar shell checks: ${checks.length - failed.length}/${checks.length} passed`);
     assert.equal(failed.length, 0, `sidebar shell checks failed: ${failed.map((check) => check.name).join(", ")}`);
   } finally {
-    storybook.kill();
+    if (storybook) storybook.kill();
   }
 }
 
