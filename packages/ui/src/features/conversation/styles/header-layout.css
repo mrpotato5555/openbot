@@ -25,7 +25,7 @@
   align-items: center;
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-pill);
-  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-glass-surface);
+  background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
   padding-inline: var(--openbot-space-1-5);
   transition:
     background-color var(--openbot-duration-normal) var(--openbot-ease-out),
