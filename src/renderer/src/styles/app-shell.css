@@ -912,6 +912,7 @@ textarea {
 }
 
 .sidebar {
+  position: relative;
   display: flex;
   min-width: 0;
   overflow: hidden;
@@ -3228,11 +3229,20 @@ textarea {
 }
 
 .sidebar-compact .agent-row {
-  padding-inline: 8px;
+  --agent-row-avatar-size: 40px;
+
+  flex-direction: column;
+  gap: var(--openbot-space-0-5);
+  width: 56px;
+  height: auto;
+  min-height: 56px;
+  justify-content: center;
+  padding-block: var(--openbot-space-1);
+  padding-inline: var(--openbot-space-1);
 }
 
 .sidebar-compact .agent-row-avatar {
-  transform: translateX(4px);
+  transform: none;
 }
 
 .sidebar-compact .agent-row.sidebar-pinned-row {
@@ -3258,9 +3268,30 @@ textarea {
 }
 
 .sidebar-compact .agent-row-copy {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(-8px);
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  text-overflow: ellipsis;
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--openbot-text-xs);
+  line-height: var(--openbot-leading-xs);
+  color: var(--openbot-text-muted);
+}
+
+.sidebar-compact .agent-row-copy :is(.agent-row-time, .agent-row-wait-chip, .agent-role-badge) {
+  display: none;
+}
+
+.sidebar-compact .agent-row-copy .agent-row-name {
+  display: inline;
+}
+
+.sidebar-compact .agent-row-copy:dir(rtl) {
+  transform: none;
 }
 
 .sidebar-compact :is(.sidebar-new-button, .sidebar-filter-button):dir(rtl) {
@@ -3281,10 +3312,6 @@ textarea {
 
 .sidebar-compact .agent-row-avatar:dir(rtl) {
   transform: translateX(-4px);
-}
-
-.sidebar-compact .agent-row-copy:dir(rtl) {
-  transform: translateX(8px);
 }
 
 .icon-spinning {
@@ -3808,8 +3835,7 @@ textarea {
 }
 
 @container (max-width: 240px) {
-  .app-left-column .sidebar-chat-group > header,
-  .app-left-column .agent-row .agent-row-copy {
+  .app-left-column .sidebar-chat-group > header {
     display: none;
   }
 }
@@ -3832,4 +3858,55 @@ textarea {
   .app-left-footer .window-rail-usage-group {
     transition: none;
   }
+}
+
+.app-left-footer .window-rail-provider.window-rail-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.app-left-footer .window-rail-provider.window-rail-button > :not(.window-rail-usage-ring) {
+  grid-area: 1 / 1;
+}
+
+.app-frame-sidebar-compact .app-left-footer .window-rail-group,
+.app-frame-sidebar-compact .app-left-footer .window-rail-end {
+  display: none;
+}
+
+.app-frame-sidebar-compact .app-left-footer .window-rail {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--openbot-space-1);
+}
+
+.app-frame-sidebar-compact .app-left-footer .credits-rail-chip {
+  display: none;
+}
+
+.app-frame-sidebar-compact .app-left-footer .window-rail-usage-group {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: auto;
+  margin: 0;
+  overflow: visible;
+}
+
+.sidebar-compact .sidebar-toggle-button {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: var(--openbot-space-2);
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.sidebar-compact .sidebar-toggle-button:dir(rtl) {
+  transform: translateX(50%);
+}
+
+.sidebar-compact .sidebar-toggle-button:active {
+  transform: translateX(-50%) scale(0.97);
 }

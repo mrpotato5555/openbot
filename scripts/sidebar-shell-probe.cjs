@@ -18,7 +18,12 @@ const gather = async () => {
     await new Promise((resolve) => setTimeout(resolve, 8000));
     for (let attempt = 0; attempt < 120; attempt += 1) {
       if (window.isDestroyed()) throw new Error("window destroyed while polling");
-      if (attempt === 40 || attempt === 80) {
+      if (attempt === 0 || attempt === 40 || attempt === 80) {
+        if (attempt === 0) {
+          await window.webContents
+            .executeJavaScript("try { localStorage.clear(); sessionStorage.clear(); } catch {}")
+            .catch(() => undefined);
+        }
         await window.loadURL(url).catch(() => undefined);
         await new Promise((resolve) => setTimeout(resolve, 3000));
       }

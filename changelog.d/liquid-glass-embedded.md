@@ -5,3 +5,4 @@
 - One bubble per conversation header control, with the identity controls in one bubble.
 - The page rail and server rail sit at the bottom of a single left sidebar column: the usage rings and the actions share the top row, the feature buttons wrap below, and the rail logo is gone.
 - The sidebar glass is stronger (border, tint and saturation up), agent rows drop the preview text, and the usage rings scale with their buttons so no arc is clipped.
+- The compact sidebar shows each agent's name under a smaller avatar, and its footer keeps only the usage rings stacked vertically with the expand button at the bottom.

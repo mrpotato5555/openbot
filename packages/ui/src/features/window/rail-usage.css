@@ -9,9 +9,9 @@
 }
 
 .window-rail-provider.window-rail-button .window-rail-usage-ring {
-  inset: var(--openbot-space-0-5);
-  width: var(--openbot-control-md);
-  height: var(--openbot-control-md);
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .window-rail-provider[data-provider="claude"] .window-rail-usage-arc[data-usage-tone="neutral"] {
