@@ -3815,13 +3815,22 @@ textarea {
   justify-content: flex-end;
 }
 
-.app-left-footer .window-rail-usage-group .window-rail-button,
-.app-left-footer .window-rail-group .window-rail-button {
+.app-left-footer .window-rail-button {
   width: var(--openbot-control-sm);
   height: var(--openbot-control-sm);
   flex: 0 0 var(--openbot-control-sm);
   align-items: center;
   justify-content: center;
+}
+
+.app-left-footer .window-rail-button.credits-rail-chip {
+  height: var(--openbot-control-sm);
+  flex-direction: row;
+}
+
+.app-left-footer .credits-rail-tile {
+  height: var(--openbot-control-sm);
+  padding-inline: var(--openbot-space-1);
 }
 
 .app-left-footer .window-rail-usage-ring {
