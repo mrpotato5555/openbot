@@ -106,7 +106,6 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
           "app-frame-sidebar-compact": props.compact,
           "app-frame-sidebar-closed": layout.sidebarClosed(),
           "app-frame-edge": platform.appInfo() !== null,
-          "app-frame-with-server-rail": layout.serverRailVisible(),
           "app-frame-page-open": pageOpen(),
           "app-frame-platform-darwin": platform.appInfo()?.platform === "darwin",
         },
