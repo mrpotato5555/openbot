@@ -183,9 +183,12 @@
   display: flex;
   width: var(--browser-panel-width, 380px);
   flex-direction: column;
-  border-inline-start: 1px solid var(--openbot-border);
-  background: var(--openbot-bg-canvas);
+  border-inline-start: 1px solid var(--openbot-glass-border);
+  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
   color: var(--openbot-text-primary);
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  box-shadow: var(--openbot-shadow-float-soft);
   transition:
     border-color var(--openbot-duration-slow) ease,
     box-shadow var(--openbot-duration-slow) ease;
