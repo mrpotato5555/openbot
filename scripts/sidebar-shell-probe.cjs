@@ -127,9 +127,13 @@ const gather = async () => {
         })();
         const agentSnippet = (() => {
           const row = document.querySelector(".app-left-column .agent-row");
-          const copy = row?.querySelector(".agent-row-copy");
-          if (!(copy instanceof Element)) return null;
-          return { visible: getComputedStyle(copy).display !== "none" };
+          const preview = row?.querySelector(".agent-row-preview");
+          const name = row?.querySelector(".agent-row-name");
+          if (!(row instanceof Element)) return null;
+          return {
+            previewVisible: preview instanceof Element ? getComputedStyle(preview).display !== "none" : false,
+            nameVisible: name instanceof Element ? getComputedStyle(name).display !== "none" && name.getBoundingClientRect().width > 0 : false,
+          };
         })();
         const settingsHidden = (() => {
           const frame = document.querySelector(".app-frame");

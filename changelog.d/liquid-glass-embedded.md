@@ -7,3 +7,4 @@
 - The sidebar glass is stronger (border, tint and saturation up), agent rows drop the preview text, and the usage rings scale with their buttons so no arc is clipped.
 - The compact sidebar shows each agent's name under a smaller avatar, and its footer keeps only the usage rings stacked vertically with the expand button at the bottom.
 - In the wide sidebar the usage rings share the top footer row with the store, help and settings actions on the right, and the compact sidebar is icon-only again.
+- The glass gains a diagonal gloss layer over every glass surface, with a stronger top sheen, and the compact agent buttons shrink again.

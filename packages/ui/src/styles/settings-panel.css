@@ -10,7 +10,7 @@
   width: var(--settings-panel-width, 360px);
   flex-direction: column;
   border-inline-start: 1px solid var(--openbot-glass-border);
-  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-bg-glass);
   color: var(--openbot-text-primary);
   -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
   backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
