@@ -945,13 +945,13 @@ textarea {
     content: none;
   }
 
-  .app-frame-edge > .sidebar {
+  .app-frame-edge > .app-left-column > .sidebar {
     position: relative;
     isolation: isolate;
     border-inline-end: 0;
   }
 
-  .app-frame-edge > .sidebar::before {
+  .app-frame-edge > .app-left-column > .sidebar::before {
     position: absolute;
     z-index: -1;
     content: "";
@@ -3721,6 +3721,16 @@ textarea {
   background: var(--openbot-glass-surface-hover);
 }
 
+.app-left-footer .window-rail-logo {
+  position: absolute;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  height: auto;
+  justify-content: center;
+  padding: 0;
+}
+
 .app-left-footer .window-rail-usage-group {
   width: 100%;
   order: -1;
@@ -3729,6 +3739,7 @@ textarea {
   overflow-y: hidden;
   scrollbar-width: none;
   padding-block: var(--openbot-space-0-5);
+  padding-inline-start: calc(var(--openbot-icon-lg) + var(--openbot-space-4));
 }
 
 .app-left-footer .window-rail-usage-group::-webkit-scrollbar {

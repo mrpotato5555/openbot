@@ -98,6 +98,10 @@ function parseProbeFacts(value: unknown): {
   noBlur: boolean;
   canvas: string;
   overflowChip: boolean;
+  leftColumnInset: { left: number; top: number; right: number; bottom: number } | null;
+  darwin: boolean;
+  logo: { insideUsage: boolean } | null;
+  settingsHidden: boolean;
 } {
   assert.ok(typeof value === "object" && value !== null, "the probe did not return an object");
   if (!("leftColumn" in value) || !("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
@@ -108,6 +112,9 @@ function parseProbeFacts(value: unknown): {
   }
   if (!("canvas" in value) || !("overflowChip" in value) || !("noBlur" in value)) {
     throw new Error("the probe facts are missing the environment facts");
+  }
+  if (!("leftColumnInset" in value) || !("logo" in value) || !("darwin" in value) || !("settingsHidden" in value)) {
+    throw new Error("the probe facts are missing the geometry facts");
   }
   const leftColumn = readStyleFacts(value.leftColumn);
   const footer = readStyleFacts(value.footer);
@@ -138,6 +145,33 @@ function parseProbeFacts(value: unknown): {
     noBlur: "noBlur" in value && value.noBlur === true,
     canvas: typeof value.canvas === "string" ? value.canvas : "",
     overflowChip: value.overflowChip === true,
+    darwin: value.darwin === true,
+    leftColumnInset:
+      typeof value.leftColumnInset === "object" &&
+      value.leftColumnInset !== null &&
+      "left" in value.leftColumnInset &&
+      "top" in value.leftColumnInset &&
+      "right" in value.leftColumnInset &&
+      "bottom" in value.leftColumnInset &&
+      typeof value.leftColumnInset.left === "number" &&
+      typeof value.leftColumnInset.top === "number" &&
+      typeof value.leftColumnInset.right === "number" &&
+      typeof value.leftColumnInset.bottom === "number"
+        ? {
+            left: value.leftColumnInset.left,
+            top: value.leftColumnInset.top,
+            right: value.leftColumnInset.right,
+            bottom: value.leftColumnInset.bottom,
+          }
+        : null,
+    logo:
+      typeof value.logo === "object" &&
+      value.logo !== null &&
+      "insideUsage" in value.logo &&
+      typeof value.logo.insideUsage === "boolean"
+        ? { insideUsage: value.logo.insideUsage }
+        : null,
+    settingsHidden: value.settingsHidden === true,
   };
 }
 
@@ -231,6 +265,25 @@ async function main() {
       "header-actions-have-bubbles",
       facts.headerActions.exists && facts.headerActionPills !== null && facts.headerActionPills.pill > 0,
       `.conversation-header-actions pills=${JSON.stringify(facts.headerActionPills)}`,
+    );
+    const inset = facts.leftColumnInset;
+    record(
+      "sidebar-inset-from-window",
+      inset !== null &&
+        (facts.darwin
+          ? inset.right >= 8 && inset.bottom >= 8
+          : inset.left >= 8 && inset.top >= 8 && inset.right >= 8 && inset.bottom >= 8),
+      `.app-left-column inset=${JSON.stringify(inset)} darwin=${facts.darwin}`,
+    );
+    record(
+      "rail-logo-at-row-start",
+      facts.darwin || (facts.logo !== null && facts.logo.insideUsage),
+      `logo=${JSON.stringify(facts.logo)} darwin=${facts.darwin}`,
+    );
+    record(
+      "sidebar-hidden-in-settings",
+      facts.settingsHidden,
+      `.app-left-column hidden in settings=${facts.settingsHidden}`,
     );
 
     await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });

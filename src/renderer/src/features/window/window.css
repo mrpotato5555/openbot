@@ -31,18 +31,20 @@
 
 .app-window
   > :is(.web-app-frame, .app-frame:not(.app-frame-platform-darwin)):not(.app-frame-with-server-rail)
+  > .app-left-column
   > .sidebar:not(.sidebar-compact)
   .sidebar-topbar {
   padding-inline-start: var(--openbot-space-3);
 }
 
 @media (min-width: 721px) {
-  .app-window > .app-frame-edge > .sidebar:not(.sidebar-compact) .sidebar-topbar {
+  .app-window > .app-frame-edge > .app-left-column > .sidebar:not(.sidebar-compact) .sidebar-topbar {
     position: relative;
   }
 
   .app-window
     > .app-frame-platform-darwin:not(.app-frame-with-server-rail, .web-app-frame)
+    > .app-left-column
     > .sidebar:not(.sidebar-compact)
     .sidebar-topbar {
     padding-inline-start: max(var(--openbot-space-6), calc(76px * var(--window-buttons-scale, 1) - 52px));
@@ -87,6 +89,7 @@
   .app-window
     > .window-rail:not([hidden])
     ~ .app-frame-edge:not([data-window-page-kind="agents"])
+    > .app-left-column
     > .sidebar
     .sidebar-toggle-button {
     display: none;
@@ -96,11 +99,23 @@
     --top-row-update-width: calc(var(--openbot-control-sm) + 3px);
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar .sidebar-topbar-actions > .sidebar-icon-button {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar
+    .sidebar-topbar-actions
+    > .sidebar-icon-button {
     padding: 0;
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar .sidebar-topbar-actions > .sidebar-icon-button {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar
+    .sidebar-topbar-actions
+    > .sidebar-icon-button {
     border-radius: var(--openbot-radius-md);
   }
 
@@ -108,6 +123,7 @@
     .app-window
       > .window-rail:not([hidden])
       ~ .app-frame-edge
+      > .app-left-column
       > .sidebar
       .sidebar-topbar-actions
       > .sidebar-icon-button:hover:not(:disabled) {
@@ -117,6 +133,7 @@
     .app-window
       > .window-rail:not([hidden])
       ~ .app-frame-edge
+      > .app-left-column
       > .sidebar
       .sidebar-topbar-actions
       > .sidebar-icon-button:hover:not(:disabled, .sidebar-update-button) {
@@ -127,34 +144,55 @@
   .app-window
     > .window-rail:not([hidden])
     ~ .app-frame-edge
+    > .app-left-column
     > .sidebar
     :is(.sidebar-server-name, .sidebar-marketplace-button) {
     display: none;
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar .sidebar-topbar {
+  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .app-left-column > .sidebar .sidebar-topbar {
     justify-content: flex-start;
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar:not(.sidebar-compact) .sidebar-topbar {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar:not(.sidebar-compact)
+    .sidebar-topbar {
     gap: 3px;
     padding-inline-end: var(--openbot-space-3);
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar:not(.sidebar-compact) .sidebar-topbar-actions {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar:not(.sidebar-compact)
+    .sidebar-topbar-actions {
     display: contents;
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar:not(.sidebar-compact) .sidebar-toggle-button {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar:not(.sidebar-compact)
+    .sidebar-toggle-button {
     order: 1;
     margin-inline-start: auto;
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar:not(.sidebar-compact) .dev-worktree-label {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar:not(.sidebar-compact)
+    .dev-worktree-label {
     margin-inline-start: calc(var(--openbot-space-2) - 3px);
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar.sidebar-compact {
+  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .app-left-column > .sidebar.sidebar-compact {
     z-index: 1;
     overflow: visible;
     clip-path: polygon(
@@ -167,7 +205,7 @@
     );
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar.sidebar-compact:dir(rtl) {
+  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .app-left-column > .sidebar.sidebar-compact:dir(rtl) {
     clip-path: polygon(
       100% 0,
       -100vw 0,
@@ -178,7 +216,12 @@
     );
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar.sidebar-compact .sidebar-topbar {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar.sidebar-compact
+    .sidebar-topbar {
     width: max-content;
     height: var(--left-header-height);
     align-items: center;
@@ -189,13 +232,24 @@
   .app-window
     > .window-rail:not([hidden])
     ~ .app-frame-edge
+    > .app-left-column
     > .sidebar.sidebar-compact
     :is(.sidebar-history-button, .sidebar-update-button) {
     display: grid;
   }
 
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar.sidebar-compact .sidebar-toggle-button,
-  .app-window > .window-rail:not([hidden]) ~ .app-frame-edge > .sidebar.sidebar-compact .sidebar-toggle-button:active {
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar.sidebar-compact
+    .sidebar-toggle-button,
+  .app-window
+    > .window-rail:not([hidden])
+    ~ .app-frame-edge
+    > .app-left-column
+    > .sidebar.sidebar-compact
+    .sidebar-toggle-button:active {
     transform: none;
   }
 
@@ -252,6 +306,7 @@
   .app-window
     > .window-rail:not([hidden])
     ~ .app-frame-edge.app-frame-sidebar-closed
+    > .app-left-column
     > .sidebar
     > :not(.sidebar-topbar) {
     visibility: hidden;
@@ -281,9 +336,14 @@
   .app-window > .app-frame-edge {
     position: relative;
     isolation: isolate;
-    padding-block: 0 calc(var(--window-edge) + 1px);
-    padding-inline: 0 calc(var(--window-edge) + 1px);
+    padding-block: var(--openbot-space-2);
+    padding-inline: var(--openbot-space-2);
     background: var(--window-frame);
+  }
+
+  .app-window > .app-frame-edge.app-frame-platform-darwin {
+    padding-block-start: 0;
+    padding-inline-start: 0;
   }
 
   .app-window > .app-frame-edge::before {
@@ -311,11 +371,11 @@
     inset-inline-end: calc(var(--window-edge) + var(--agent-dock-column));
   }
 
-  .app-window > .app-frame-edge > .server-rail {
+  .app-window > .app-frame-edge > .app-left-column > .server-rail {
     background: var(--window-frame);
   }
 
-  .app-window > .app-frame-edge > .sidebar,
+  .app-window > .app-frame-edge > .app-left-column > .sidebar,
   .app-window > .app-frame-edge :is(.conversation-panel, .direct-conversation, .workflows-notice),
   .app-window > .app-frame-edge :is(.settings-panel, .browser-panel) {
     background: transparent;
@@ -340,7 +400,7 @@
     clip-path: inset(-100vh -100vw -100vh var(--side-panel-slide));
   }
 
-  .app-window > .app-frame-edge > .sidebar {
+  .app-window > .app-frame-edge > .app-left-column > .sidebar {
     --agent-avatar-outline: var(--openbot-bg-canvas);
   }
 
@@ -431,7 +491,7 @@
     background: transparent;
   }
 
-  .app-window > .app-frame-edge > .sidebar::before {
+  .app-window > .app-frame-edge > .app-left-column > .sidebar::before {
     inset-block: var(--left-header-height) 0;
     inset-inline: auto 0;
     width: 1px;
@@ -440,7 +500,7 @@
     background: var(--openbot-border);
   }
 
-  .app-window > .app-frame-edge > .sidebar:not(.sidebar-compact) .sidebar-topbar::after,
+  .app-window > .app-frame-edge > .app-left-column > .sidebar:not(.sidebar-compact) .sidebar-topbar::after,
   .app-window
     > .app-frame-edge
     :is(.settings-panel, .browser-panel)
@@ -455,7 +515,7 @@
     pointer-events: none;
   }
 
-  .app-window > .app-frame-edge > .sidebar:not(.sidebar-compact) .sidebar-topbar::after {
+  .app-window > .app-frame-edge > .app-left-column > .sidebar:not(.sidebar-compact) .sidebar-topbar::after {
     inset-inline-end: 0;
   }
 
@@ -822,19 +882,22 @@
     --top-row-tabs-start: var(--top-row-tabs-base);
   }
 
-  .app-frame-edge:not([data-window-page-kind="agents"]) > :is(.sidebar, .left-panel-resizer) {
+  .app-frame-edge:not([data-window-page-kind="agents"]) > :is(.sidebar, .left-panel-resizer, .app-left-column) {
     visibility: hidden;
   }
 
-  .app-frame-edge:not([data-window-page-kind="agents"]) > .sidebar > .sidebar-topbar {
+  .app-frame-edge:not([data-window-page-kind="agents"]) > .app-left-column > .sidebar > .sidebar-topbar {
     visibility: visible;
   }
 
-  .app-frame-edge:not([data-window-page-kind="agents"]) > .sidebar :is(.sidebar-new-button, .sidebar-filter-button) {
+  .app-frame-edge:not([data-window-page-kind="agents"])
+    > .app-left-column
+    > .sidebar
+    :is(.sidebar-new-button, .sidebar-filter-button) {
     display: none;
   }
 
-  .app-frame-edge:not([data-window-page-kind="agents"]) > .sidebar::before {
+  .app-frame-edge:not([data-window-page-kind="agents"]) > .app-left-column > .sidebar::before {
     display: none;
   }
 

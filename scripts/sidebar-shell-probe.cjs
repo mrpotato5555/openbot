@@ -57,6 +57,34 @@ app.whenReady().then(async () => {
         });
         return { total: list.length, pill: styled.length };
       };
+      const inset = (selector) => {
+        const element = document.querySelector(selector);
+        if (!(element instanceof Element)) return null;
+        const rect = element.getBoundingClientRect();
+        return {
+          left: Math.round(rect.left),
+          top: Math.round(rect.top),
+          right: Math.round(window.innerWidth - rect.right),
+          bottom: Math.round(window.innerHeight - rect.bottom),
+        };
+      };
+      const logoRect = (() => {
+        const logo = document.querySelector(".app-left-footer .window-rail-logo");
+        const usage = document.querySelector(".app-left-footer .window-rail-usage-group");
+        if (!(logo instanceof Element) || !(usage instanceof Element)) return null;
+        return { insideUsage: logo.getBoundingClientRect().top >= usage.getBoundingClientRect().top - 1 };
+      })();
+      const settingsHidden = (() => {
+        const frame = document.querySelector(".app-frame");
+        const column = document.querySelector(".app-left-column");
+        if (!(frame instanceof Element) || !(column instanceof Element)) return null;
+        const previous = frame.getAttribute("data-window-page-kind");
+        frame.setAttribute("data-window-page-kind", "settings");
+        const hidden = getComputedStyle(column).visibility === "hidden";
+        if (previous === null) frame.removeAttribute("data-window-page-kind");
+        else frame.setAttribute("data-window-page-kind", previous);
+        return hidden;
+      })();
       return {
         leftColumn: read(".app-left-column"),
         footer: read(".app-left-footer"),
@@ -68,6 +96,10 @@ app.whenReady().then(async () => {
         headerActionPills: children(".conversation-header-actions"),
         noBlur: document.documentElement.hasAttribute("data-openbot-no-blur"),
         canvas: getComputedStyle(document.body).backgroundColor,
+        leftColumnInset: inset(".app-left-column"),
+        darwin: Boolean(document.querySelector(".app-frame-platform-darwin")),
+        logo: logoRect,
+        settingsHidden,
         overflowChip: [...document.querySelectorAll(".window-rail-usage-group *")].some(
           (element) => element.textContent?.trim().startsWith("+"),
         ),
