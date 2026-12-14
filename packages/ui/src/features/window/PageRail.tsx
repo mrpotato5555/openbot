@@ -1,4 +1,4 @@
-import { AppLogo, type AppLogoVariant, ProviderLogo } from "@openbot/brand";
+import { type AppLogoVariant, ProviderLogo } from "@openbot/brand";
 import type { CreditMediaModel } from "@openbot/contracts/credit-media";
 import { usageTone } from "@openbot/team-client/plan-limits";
 import {
@@ -515,29 +515,6 @@ function RailItemsMenu(props: {
   );
 }
 
-function RailLogo(props: { variant: AppLogoVariant; href: string | undefined }) {
-  const { t } = useText();
-  return (
-    <div class="window-rail-logo">
-      <Show when={props.href} fallback={<AppLogo variant={props.variant} />}>
-        {(href) => (
-          <MotionTooltip content={t("app.rail.website")}>
-            <a
-              class="window-rail-logo-link"
-              href={href()}
-              target="_blank"
-              rel="noopener"
-              aria-label={t("app.rail.website")}
-            >
-              <AppLogo variant={props.variant} />
-            </a>
-          </MotionTooltip>
-        )}
-      </Show>
-    </div>
-  );
-}
-
 export function PageRail(props: PageRailProps) {
   const { t } = useText();
   const ringLayout = createMemo(() => usageRingLayout(props.usageRows));
@@ -629,7 +606,6 @@ export function PageRail(props: PageRailProps) {
         hidden={props.hidden}
         disabled={!props.onHiddenChange}
       >
-        <Show when={props.logo}>{(logo) => <RailLogo variant={logo().variant} href={logo().href} />}</Show>
         <div class="window-rail-group">
           <RailButton label={t("app.rail.agents")} current={props.current === "agents"} onClick={props.onAgents}>
             <Bot aria-hidden="true" />

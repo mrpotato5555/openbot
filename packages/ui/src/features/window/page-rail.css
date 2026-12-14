@@ -12,35 +12,6 @@
   -webkit-app-region: drag;
 }
 
-.window-rail-logo {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  display: flex;
-  height: var(--left-header-height, 38px);
-  align-items: center;
-  justify-content: center;
-  padding-top: 2px;
-}
-
-.window-rail-logo .app-logo {
-  display: block;
-  width: var(--openbot-icon-lg);
-  height: var(--openbot-icon-lg);
-}
-
-.window-rail-logo-link {
-  display: flex;
-  border-radius: var(--openbot-radius-logo);
-  -webkit-app-region: no-drag;
-}
-
-.window-rail-logo-link:focus-visible {
-  outline: 0;
-  box-shadow: var(--openbot-focus-ring);
-}
-
 .window-rail-group {
   display: flex;
   flex-direction: column;
