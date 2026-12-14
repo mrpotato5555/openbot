@@ -1571,22 +1571,24 @@ textarea {
 }
 
 .sidebar-icon-button.sidebar-new-button {
-  width: var(--openbot-control-md);
-  height: var(--openbot-control-md);
-  flex: 0 0 var(--openbot-control-md);
+  width: var(--openbot-control-sm);
+  height: var(--openbot-control-sm);
+  flex: 0 0 var(--openbot-control-sm);
+  border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-pill);
-  background: var(--openbot-action);
-  color: var(--openbot-action-foreground);
+  background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
+  color: var(--openbot-text-primary);
+  box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
 }
 
 .sidebar-icon-button.sidebar-new-button:hover {
-  background: var(--openbot-text-secondary);
-  color: var(--openbot-action-foreground);
+  background: var(--openbot-glass-surface-hover);
+  color: var(--openbot-text-primary);
 }
 
 .sidebar-new-button svg {
-  width: 20px;
-  height: 20px;
+  width: var(--openbot-icon-lg);
+  height: var(--openbot-icon-lg);
 }
 
 .sidebar-search-placeholder {
@@ -3588,4 +3590,132 @@ textarea {
 
 .sidebar .agent-row {
   border-radius: var(--openbot-radius-lg);
+}
+
+.app-left-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--openbot-space-2);
+}
+
+.app-left-column > .sidebar {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-left-footer {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--openbot-space-1);
+  border: 1px solid var(--openbot-glass-border);
+  border-radius: var(--openbot-radius-island);
+  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+}
+
+.app-left-footer > .server-rail,
+.app-left-footer > .window-rail {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  flex: 0 0 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.app-left-footer > .server-rail::before,
+.app-left-footer > .server-rail::after,
+.app-left-footer > .window-rail::before,
+.app-left-footer > .window-rail::after {
+  content: none;
+}
+
+.app-left-footer .server-rail-list {
+  width: auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-1);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.app-left-footer .server-rail-remote-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-1);
+}
+
+.app-left-footer .window-rail-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+}
+
+.app-left-footer .window-rail-usage-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  order: -1;
+  width: 100%;
+}
+
+.app-left-footer .window-rail-end {
+  order: 1;
+  width: auto;
+  margin: 0;
+  margin-inline-start: auto;
+}
+
+.app-left-footer .window-rail-end .window-rail-group {
+  width: auto;
+}
+
+.app-left-footer .window-rail-server-slot {
+  display: none;
+}
+
+.app-left-footer .window-rail > * {
+  flex: 0 0 auto;
+}
+
+.header-panel-toggle,
+.conversation-header-actions > .ui-button,
+.conversation-header-actions > button,
+.conversation-heading-group > .agent-threads-header > * {
+  border: 1px solid var(--openbot-glass-border);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
+  color: var(--openbot-text-primary);
+  box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
+  transition:
+    background-color var(--openbot-duration-normal) var(--openbot-ease-out),
+    border-color var(--openbot-duration-normal) var(--openbot-ease-out);
+}
+
+.header-panel-toggle:hover,
+.conversation-header-actions > .ui-button:hover,
+.conversation-header-actions > button:hover,
+.conversation-heading-group > .agent-threads-header > *:hover {
+  background: var(--openbot-glass-surface-hover);
 }
