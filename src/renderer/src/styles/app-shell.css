@@ -24,6 +24,13 @@
   grid-template-columns: var(--server-rail-width) var(--left-panel-width, 280px) 0 minmax(0, 1fr);
 }
 
+@media (max-width: 720px) {
+  .app-frame {
+    gap: var(--openbot-space-1);
+    padding: var(--openbot-space-1);
+  }
+}
+
 .app-frame-platform-darwin {
   --server-rail-width: 72px;
 }

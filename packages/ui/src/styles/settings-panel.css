@@ -9,10 +9,13 @@
   display: flex;
   width: var(--settings-panel-width, 360px);
   flex-direction: column;
-  border-inline-start: 1px solid var(--openbot-border);
-  background: var(--openbot-bg-canvas);
+  border-inline-start: 1px solid var(--openbot-glass-border);
+  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
   color: var(--openbot-text-primary);
-  animation: settings-panel-in var(--openbot-duration-slow) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  box-shadow: var(--openbot-shadow-float-soft);
+  animation: settings-panel-in var(--openbot-duration-slow) var(--openbot-ease-out) both;
 }
 
 .settings-panel:dir(rtl) {
