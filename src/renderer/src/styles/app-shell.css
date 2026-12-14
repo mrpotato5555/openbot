@@ -3544,3 +3544,35 @@ textarea {
 .app-left-column .window-rail-end .window-rail-group {
   width: 100%;
 }
+
+.app-frame {
+  gap: var(--openbot-space-2);
+  padding: var(--openbot-space-2);
+}
+
+.app-left-column {
+  gap: var(--openbot-space-2);
+}
+
+.app-left-column .window-rail {
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+
+.app-left-column .window-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.app-left-column .window-rail-end {
+  order: 0;
+  width: auto;
+  margin-inline-start: auto;
+}
+
+.app-left-column .window-rail-end .window-rail-group {
+  width: auto;
+}
+
+.app-left-column .window-rail > * {
+  flex: 0 0 auto;
+}
