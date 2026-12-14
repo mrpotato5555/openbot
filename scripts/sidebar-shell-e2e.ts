@@ -99,7 +99,7 @@ function parseProbeFacts(value: unknown): {
   canvas: string;
   overflowChip: boolean;
   ringGeometry: { count: number; sizes: number[]; clipped: number } | null;
-  agentSnippet: { visible: boolean } | null;
+  agentSnippet: { previewVisible: boolean; nameVisible: boolean } | null;
   leftColumnInset: { left: number; top: number; right: number; bottom: number } | null;
   darwin: boolean;
   settingsHidden: boolean;
@@ -178,9 +178,11 @@ function parseProbeFacts(value: unknown): {
     agentSnippet:
       typeof value.agentSnippet === "object" &&
       value.agentSnippet !== null &&
-      "visible" in value.agentSnippet &&
-      typeof value.agentSnippet.visible === "boolean"
-        ? { visible: value.agentSnippet.visible }
+      "previewVisible" in value.agentSnippet &&
+      "nameVisible" in value.agentSnippet &&
+      typeof value.agentSnippet.previewVisible === "boolean" &&
+      typeof value.agentSnippet.nameVisible === "boolean"
+        ? { previewVisible: value.agentSnippet.previewVisible, nameVisible: value.agentSnippet.nameVisible }
         : null,
     darwin: value.darwin === true,
     leftColumnInset:
@@ -357,7 +359,9 @@ async function main() {
     );
     record(
       "agent-row-without-snippet",
-      facts.agentSnippet !== null && facts.agentSnippet.visible === false,
+      facts.agentSnippet !== null &&
+        facts.agentSnippet.previewVisible === false &&
+        facts.agentSnippet.nameVisible === true,
       `agent snippet=${JSON.stringify(facts.agentSnippet)}`,
     );
     await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });

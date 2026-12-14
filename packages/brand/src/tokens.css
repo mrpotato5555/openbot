@@ -37,10 +37,16 @@
   --openbot-glass-blur-island: 36px;
   --openbot-glass-blur-raised: 24px;
   --openbot-glass-blur-overlay: 44px;
-  --openbot-glass-saturate: 170%;
-  --openbot-glass-edge-top: rgba(255, 255, 255, 0.2);
-  --openbot-glass-edge-bottom: rgba(255, 255, 255, 0.05);
-  --openbot-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 45%);
+  --openbot-glass-saturate: 180%;
+  --openbot-glass-edge-top: rgba(255, 255, 255, 0.24);
+  --openbot-glass-edge-bottom: rgba(255, 255, 255, 0.06);
+  --openbot-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 45%);
+  --openbot-glass-gloss: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.03) 30%,
+    rgba(255, 255, 255, 0) 62%
+  );
   --openbot-bg-canvas-wash: radial-gradient(120% 90% at 50% 0%, rgba(94, 88, 123, 0.16), rgba(10, 10, 12, 0) 60%);
   --openbot-bg-frame-wash: radial-gradient(100% 100% at 50% 0%, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0) 55%);
   --openbot-hero-grid-line: rgba(214, 173, 242, 0.09);

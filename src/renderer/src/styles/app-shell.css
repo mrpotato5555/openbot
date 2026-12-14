@@ -1572,7 +1572,7 @@ textarea {
   flex: 0 0 var(--openbot-control-sm);
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-pill);
-  background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-glass-surface);
   color: var(--openbot-text-primary);
   box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
 }
@@ -2760,7 +2760,6 @@ textarea {
 }
 
 .agent-row-copy {
-  display: none;
   min-width: 0;
   flex: 1;
   opacity: 1;
@@ -2768,6 +2767,10 @@ textarea {
   transition:
     opacity var(--openbot-duration-fast) ease,
     transform var(--openbot-duration-slow) cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.agent-row-preview {
+  display: none;
 }
 
 .agent-row-heading {
@@ -2888,17 +2891,6 @@ textarea {
   .channel-row .agent-row-time {
     display: none;
   }
-}
-
-.agent-row-preview {
-  display: block;
-  margin-top: 0;
-  overflow: hidden;
-  color: var(--openbot-text-muted);
-  font-size: var(--openbot-text-md);
-  line-height: 18px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sidebar:not(.sidebar-compact) .agent-row {
@@ -3229,16 +3221,16 @@ textarea {
 }
 
 .sidebar-compact .agent-row {
-  --agent-row-avatar-size: 40px;
+  --agent-row-avatar-size: 36px;
 
   flex-direction: column;
   gap: var(--openbot-space-0-5);
-  width: 56px;
+  width: 50px;
   height: auto;
-  min-height: 56px;
+  min-height: 50px;
   justify-content: center;
   padding-block: var(--openbot-space-1);
-  padding-inline: var(--openbot-space-1);
+  padding-inline: var(--openbot-space-0-5);
 }
 
 .sidebar-compact .agent-row-avatar {
@@ -3491,7 +3483,7 @@ textarea {
   padding: var(--openbot-space-1) var(--openbot-space-2);
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-island);
-  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-bg-glass);
   -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
   backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
 }
@@ -3528,7 +3520,7 @@ textarea {
   padding: var(--openbot-space-1) var(--openbot-space-2);
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-island);
-  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-bg-glass);
   -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
   backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
   overflow-x: auto;
@@ -3606,7 +3598,7 @@ textarea {
   flex-direction: column;
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-island);
-  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-bg-glass);
   box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
   -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
   backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
@@ -3696,6 +3688,7 @@ textarea {
 }
 
 .app-left-column {
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-bg-glass);
   box-shadow:
     inset 0 1px 0 var(--openbot-glass-edge-top),
     var(--openbot-shadow-float-soft);
@@ -3707,7 +3700,7 @@ textarea {
 .conversation-heading-group > .agent-threads-header > * {
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-pill);
-  background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
+  background: var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-glass-surface);
   color: var(--openbot-text-primary);
   box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
   transition:
