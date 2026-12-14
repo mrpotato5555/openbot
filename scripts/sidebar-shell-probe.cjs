@@ -4,7 +4,7 @@ const url = process.argv[2];
 const hardStop = setTimeout(() => {
   console.error("TIMEOUT");
   process.exit(3);
-}, 240000);
+}, 660000);
 
 const gather = async () => {
   const window = new BrowserWindow({
@@ -16,8 +16,12 @@ const gather = async () => {
   try {
     await window.loadURL(url).catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 8000));
-    for (let attempt = 0; attempt < 160; attempt += 1) {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
       if (window.isDestroyed()) throw new Error("window destroyed while polling");
+      if (attempt === 40 || attempt === 80) {
+        await window.loadURL(url).catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
       const ready = await window.webContents
         .executeJavaScript("Boolean(document.querySelector('.app-left-column'))")
         .catch(() => false);
@@ -76,7 +80,9 @@ const gather = async () => {
         const footerButtons = (() => {
           const footer = document.querySelector(".app-left-footer");
           if (!(footer instanceof Element)) return null;
-          const buttons = [...footer.querySelectorAll(".window-rail-button")];
+          const buttons = [...footer.querySelectorAll(".window-rail-button")].filter(
+            (button) => button.getBoundingClientRect().width > 0,
+          );
           const heights = new Set(buttons.map((button) => getComputedStyle(button).height));
           const odd = buttons
             .filter((button) => getComputedStyle(button).height !== "32px")
@@ -94,7 +100,31 @@ const gather = async () => {
             for (let i = 1; i < row.length; i += 1) gaps.push(Math.round(row[i].left - row[i - 1].right));
           }
           const minGap = gaps.length ? Math.min(...gaps) : null;
-          return { count: buttons.length, uniform: heights.size <= 1, heights: [...heights], odd, minGap };
+          return { count: buttons.length, uniform: heights.size <= 1, heights: [...heights], odd, minGap, rows: rows.size };
+        })();
+        const ringGeometry = (() => {
+          const rings = [...document.querySelectorAll(".window-rail-usage-ring")];
+          if (rings.length === 0) return null;
+          const sizes = new Set(
+            rings.map((ring) => {
+              const box = ring.getBoundingClientRect();
+              return Math.round(Math.max(box.width, box.height));
+            }),
+          );
+          const clipped = rings.filter((ring) => {
+            const box = ring.getBoundingClientRect();
+            const parent = ring.closest(".window-rail-button");
+            if (!(parent instanceof Element)) return false;
+            const parentBox = parent.getBoundingClientRect();
+            return box.width > parentBox.width + 0.5 || box.height > parentBox.height + 0.5;
+          }).length;
+          return { count: rings.length, sizes: [...sizes], clipped };
+        })();
+        const agentSnippet = (() => {
+          const row = document.querySelector(".app-left-column .agent-row");
+          const copy = row?.querySelector(".agent-row-copy");
+          if (!(copy instanceof Element)) return null;
+          return { visible: getComputedStyle(copy).display !== "none" };
         })();
         const settingsHidden = (() => {
           const frame = document.querySelector(".app-frame");
@@ -125,6 +155,8 @@ const gather = async () => {
           darwin: Boolean(document.querySelector(".app-frame-platform-darwin")),
           railLogo: document.querySelector(".app-left-footer .window-rail-logo, .app-left-footer .window-rail-logo-link") !== null,
           footerButtons,
+          ringGeometry,
+          agentSnippet,
           settingsHidden,
         };
       })()

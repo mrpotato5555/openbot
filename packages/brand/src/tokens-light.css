@@ -24,10 +24,10 @@
   --openbot-bg-overlay: rgba(245, 245, 246, 0.92);
   --openbot-dialog-overlay: rgba(20, 20, 20, 0.12);
   --openbot-dialog-ring: rgba(20, 20, 20, 0.1);
-  --openbot-bg-glass: rgba(255, 255, 255, 0.76);
+  --openbot-bg-glass: rgba(255, 255, 255, 0.82);
   --openbot-glass-surface: rgba(20, 20, 20, 0.04);
   --openbot-glass-surface-hover: rgba(20, 20, 20, 0.07);
-  --openbot-glass-border: rgba(20, 20, 20, 0.12);
+  --openbot-glass-border: rgba(20, 20, 20, 0.16);
   --openbot-glass-highlight: rgba(255, 255, 255, 0.6);
   --openbot-glass-shadow: transparent;
   --openbot-glass-edge-top: rgba(255, 255, 255, 0.8);

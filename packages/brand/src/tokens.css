@@ -27,17 +27,17 @@
   --openbot-bg-overlay: rgba(10, 10, 13, 0.92);
   --openbot-dialog-overlay: rgba(0, 0, 0, 0.32);
   --openbot-dialog-ring: rgba(255, 255, 255, 0.08);
-  --openbot-bg-glass: rgba(16, 16, 20, 0.62);
+  --openbot-bg-glass: rgba(18, 18, 22, 0.68);
 
   --openbot-glass-surface: rgba(255, 255, 255, 0.055);
   --openbot-glass-surface-hover: rgba(255, 255, 255, 0.09);
-  --openbot-glass-border: rgba(255, 255, 255, 0.14);
-  --openbot-glass-highlight: rgba(255, 255, 255, 0.1);
+  --openbot-glass-border: rgba(255, 255, 255, 0.18);
+  --openbot-glass-highlight: rgba(255, 255, 255, 0.13);
   --openbot-glass-shadow: rgba(0, 0, 0, 0.5);
   --openbot-glass-blur-island: 28px;
   --openbot-glass-blur-raised: 18px;
   --openbot-glass-blur-overlay: 36px;
-  --openbot-glass-saturate: 145%;
+  --openbot-glass-saturate: 160%;
   --openbot-glass-edge-top: rgba(255, 255, 255, 0.16);
   --openbot-glass-edge-bottom: rgba(255, 255, 255, 0.04);
   --openbot-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 40%);

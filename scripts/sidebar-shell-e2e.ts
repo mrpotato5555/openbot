@@ -98,11 +98,20 @@ function parseProbeFacts(value: unknown): {
   noBlur: boolean;
   canvas: string;
   overflowChip: boolean;
+  ringGeometry: { count: number; sizes: number[]; clipped: number } | null;
+  agentSnippet: { visible: boolean } | null;
   leftColumnInset: { left: number; top: number; right: number; bottom: number } | null;
   darwin: boolean;
   settingsHidden: boolean;
   railLogo: boolean;
-  footerButtons: { count: number; uniform: boolean; heights: string[]; odd: string[]; minGap: number | null } | null;
+  footerButtons: {
+    count: number;
+    uniform: boolean;
+    heights: string[];
+    odd: string[];
+    minGap: number | null;
+    rows: number;
+  } | null;
 } {
   assert.ok(typeof value === "object" && value !== null, "the probe did not return an object");
   if (!("leftColumn" in value) || !("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
@@ -111,7 +120,13 @@ function parseProbeFacts(value: unknown): {
   if (!("addButton" in value) || !("headerActions" in value) || !("headerActionPills" in value)) {
     throw new Error("the probe facts are missing the header facts");
   }
-  if (!("canvas" in value) || !("overflowChip" in value) || !("noBlur" in value)) {
+  if (
+    !("canvas" in value) ||
+    !("overflowChip" in value) ||
+    !("noBlur" in value) ||
+    !("ringGeometry" in value) ||
+    !("agentSnippet" in value)
+  ) {
     throw new Error("the probe facts are missing the environment facts");
   }
   if (!("leftColumnInset" in value) || !("darwin" in value) || !("settingsHidden" in value)) {
@@ -149,6 +164,24 @@ function parseProbeFacts(value: unknown): {
     noBlur: "noBlur" in value && value.noBlur === true,
     canvas: typeof value.canvas === "string" ? value.canvas : "",
     overflowChip: value.overflowChip === true,
+    ringGeometry:
+      typeof value.ringGeometry === "object" &&
+      value.ringGeometry !== null &&
+      "count" in value.ringGeometry &&
+      "sizes" in value.ringGeometry &&
+      "clipped" in value.ringGeometry &&
+      typeof value.ringGeometry.count === "number" &&
+      Array.isArray(value.ringGeometry.sizes) &&
+      typeof value.ringGeometry.clipped === "number"
+        ? { count: value.ringGeometry.count, sizes: value.ringGeometry.sizes, clipped: value.ringGeometry.clipped }
+        : null,
+    agentSnippet:
+      typeof value.agentSnippet === "object" &&
+      value.agentSnippet !== null &&
+      "visible" in value.agentSnippet &&
+      typeof value.agentSnippet.visible === "boolean"
+        ? { visible: value.agentSnippet.visible }
+        : null,
     darwin: value.darwin === true,
     leftColumnInset:
       typeof value.leftColumnInset === "object" &&
@@ -181,12 +214,15 @@ function parseProbeFacts(value: unknown): {
       typeof value.footerButtons.count === "number" &&
       typeof value.footerButtons.uniform === "boolean" &&
       Array.isArray(value.footerButtons.heights) &&
-      Array.isArray(value.footerButtons.odd)
+      Array.isArray(value.footerButtons.odd) &&
+      "rows" in value.footerButtons &&
+      typeof value.footerButtons.rows === "number"
         ? {
             count: value.footerButtons.count,
             uniform: value.footerButtons.uniform,
             heights: value.footerButtons.heights,
             odd: value.footerButtons.odd,
+            rows: value.footerButtons.rows,
             minGap:
               "minGap" in value.footerButtons && typeof value.footerButtons.minGap === "number"
                 ? value.footerButtons.minGap
@@ -310,8 +346,19 @@ async function main() {
       facts.footerButtons !== null &&
         facts.footerButtons.count > 0 &&
         facts.footerButtons.uniform &&
+        facts.footerButtons.rows <= 3 &&
         (facts.footerButtons.minGap === null || facts.footerButtons.minGap >= 7),
       `footer buttons=${JSON.stringify(facts.footerButtons)}`,
+    );
+    record(
+      "usage-rings-fit-buttons",
+      facts.ringGeometry !== null && facts.ringGeometry.count > 0 && facts.ringGeometry.clipped === 0,
+      `rings=${JSON.stringify(facts.ringGeometry)}`,
+    );
+    record(
+      "agent-row-without-snippet",
+      facts.agentSnippet !== null && facts.agentSnippet.visible === false,
+      `agent snippet=${JSON.stringify(facts.agentSnippet)}`,
     );
     await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });
     await writeFile(reportPath, `${JSON.stringify({ checks, facts }, null, 2)}\n`, "utf8");

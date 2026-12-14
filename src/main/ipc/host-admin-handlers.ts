@@ -294,6 +294,7 @@ interface HostAdminIpcDependencies {
   serverSystemPrompts: Pick<ServerSystemPromptsPreferenceStore, "get" | "set">;
   serverSkillmdMarketplace: Pick<ServerSkillmdMarketplacePreferenceStore, "get" | "set">;
   serverDecision: Pick<ServerDecisionPreferenceStore, "get" | "set">;
+  voiceAudio: Pick<VoiceAudioControl, "read" | "set">;
   decision: Pick<DecisionService, "ask">;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
@@ -305,7 +306,6 @@ interface HostAdminIpcDependencies {
   claudeUserSetup: ClaudeUserSetupControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
   promptSuggestions: PromptSuggestionsControl;
-  voiceAudio: Pick<VoiceAudioControl, "read" | "set">;
   mediaApprovalCredits: MediaApprovalCreditsControl;
   googleAppsUsage: GoogleAppsUsageControl;
   contextCompactionSizes: Pick<ContextCompactionSizesControl, "get" | "set">;
@@ -332,6 +332,7 @@ export function hostAdminIpcHandlers({
   hostAgentLimit,
   serverPersonality,
   serverDecision,
+  voiceAudio,
   decision,
   serverSharedInstructions,
   serverSystemPrompts,
@@ -346,7 +347,6 @@ export function hostAdminIpcHandlers({
   claudeUserSetup,
   cacheExpiryCompaction,
   promptSuggestions,
-  voiceAudio,
   mediaApprovalCredits,
   googleAppsUsage,
   contextCompactionSizes,
@@ -433,6 +433,11 @@ export function hostAdminIpcHandlers({
     return runCauseEffect(
       remoteServers.request(serverId, route, decodeHostSkillmdMarketplace, { method: "POST", body }),
     );
+  }
+  function remoteVoiceAudio(serverId: string, route: string, body: SetVoiceAudioInput | Record<string, never>) {
+    if (!remoteServers.supportsCapability(serverId, VOICE_MESSAGE_AUDIO_CAPABILITY))
+      throw new Error(sourceText("error.team.voiceAudioUnsupported"));
+    return runCauseEffect(remoteServers.request(serverId, route, decodeVoiceAudioSetting, { method: "POST", body }));
   }
   function remoteDecisionSettings(
     serverId: string,
@@ -537,11 +542,6 @@ export function hostAdminIpcHandlers({
     return runCauseEffect(
       remoteServers.request(serverId, route, decodePromptSuggestionsResponse, { method: "POST", body }),
     );
-  }
-  function remoteVoiceAudio(serverId: string, route: string, body: SetVoiceAudioInput | Record<string, never>) {
-    if (!remoteServers.supportsCapability(serverId, VOICE_MESSAGE_AUDIO_CAPABILITY))
-      throw new Error(sourceText("error.team.voiceAudioUnsupported"));
-    return runCauseEffect(remoteServers.request(serverId, route, decodeVoiceAudioSetting, { method: "POST", body }));
   }
   function remoteMediaApprovalCredits(serverId: string, route: string, body: MediaApprovalCreditsUpdate) {
     if (!remoteServers.supportsCapability(serverId, MEDIA_APPROVAL_CREDITS_CAPABILITY))
@@ -820,6 +820,14 @@ export function hostAdminIpcHandlers({
         remote: (setting, serverId) =>
           remoteSkillmdMarketplace(serverId, HOST_SKILLMD_MARKETPLACE_ROUTES.update, setting),
       }),
+      getVoiceAudio: scopedQueryHandler({
+        local: () => voiceAudio.read(),
+        remote: (serverId) => remoteVoiceAudio(serverId, VOICE_MESSAGE_AUDIO_ROUTES.settings, {}),
+      }),
+      setVoiceAudio: scopedHandler(decodeSetVoiceAudioInput, {
+        local: (change) => runCauseEffect(voiceAudio.set(change)),
+        remote: (change, serverId) => remoteVoiceAudio(serverId, VOICE_MESSAGE_AUDIO_ROUTES.update, change),
+      }),
       getDecisionSettings: scopedQueryHandler({
         local: () => serverDecision.get(),
         remote: (serverId) => remoteDecisionSettings(serverId, HOST_DECISION_MODELS_ROUTES.settings, {}),
@@ -939,14 +947,6 @@ export function hostAdminIpcHandlers({
       setPromptSuggestions: scopedHandler(parsePromptSuggestions, {
         local: (enabled) => runCauseEffect(promptSuggestions.set(enabled)),
         remote: (enabled, serverId) => remotePromptSuggestions(serverId, PROMPT_SUGGESTION_ROUTES.update, { enabled }),
-      }),
-      getVoiceAudio: scopedQueryHandler({
-        local: () => voiceAudio.read(),
-        remote: (serverId) => remoteVoiceAudio(serverId, VOICE_MESSAGE_AUDIO_ROUTES.settings, {}),
-      }),
-      setVoiceAudio: scopedHandler(decodeSetVoiceAudioInput, {
-        local: (change) => runCauseEffect(voiceAudio.set(change)),
-        remote: (change, serverId) => remoteVoiceAudio(serverId, VOICE_MESSAGE_AUDIO_ROUTES.update, change),
       }),
       getMediaApprovalCredits: scopedQueryHandler({
         local: () => mediaApprovalCredits.get(),
