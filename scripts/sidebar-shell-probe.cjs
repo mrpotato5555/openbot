@@ -25,6 +25,10 @@ const gather = async () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     if (window.isDestroyed()) throw new Error("window destroyed before facts");
+    const rendered = await window.webContents
+      .executeJavaScript("Boolean(document.querySelector('.app-left-column'))")
+      .catch(() => false);
+    if (rendered !== true) throw new Error("the story did not render the shell column");
     return await window.webContents.executeJavaScript(`
       (() => {
         const read = (selector) => {
@@ -75,9 +79,22 @@ const gather = async () => {
           const buttons = [...footer.querySelectorAll(".window-rail-button")];
           const heights = new Set(buttons.map((button) => getComputedStyle(button).height));
           const odd = buttons
-            .filter((button) => getComputedStyle(button).height !== "28px")
+            .filter((button) => getComputedStyle(button).height !== "32px")
             .map((button) => button.className.slice(0, 120) + " | " + getComputedStyle(button).height);
-          return { count: buttons.length, uniform: heights.size <= 1, heights: [...heights], odd };
+          const gaps = [];
+          const rows = new Map();
+          for (const button of buttons) {
+            const rect = button.getBoundingClientRect();
+            const top = Math.round(rect.top);
+            if (!rows.has(top)) rows.set(top, []);
+            rows.get(top).push(rect);
+          }
+          for (const row of rows.values()) {
+            row.sort((a, b) => a.left - b.left);
+            for (let i = 1; i < row.length; i += 1) gaps.push(Math.round(row[i].left - row[i - 1].right));
+          }
+          const minGap = gaps.length ? Math.min(...gaps) : null;
+          return { count: buttons.length, uniform: heights.size <= 1, heights: [...heights], odd, minGap };
         })();
         const settingsHidden = (() => {
           const frame = document.querySelector(".app-frame");
