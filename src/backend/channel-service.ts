@@ -150,6 +150,7 @@ const ROUTING_RECENT_MESSAGES = 5;
 const ROUTING_TEXT_CHARACTERS = 600;
 const ROUTING_REQUEST_BYTES = 20_000;
 const ROUTING_PROMPT_CHARACTERS = 120_000;
+const HANDOFF_TURN_LIMIT = 1_000;
 
 const RoutingOutcomes = [
   Schema.Struct({
@@ -176,6 +177,7 @@ interface ChannelHandoffCommand {
   sourcePaths: string[];
   senderAgentId: string;
   senderTaskId?: string;
+  senderTurnId?: string;
   historyScope?: ChannelHistoryScopeInput;
 }
 
@@ -216,6 +218,7 @@ export class ChannelService {
   readonly #summaries = new Map<string, Fiber.Fiber<void>>();
   #stopped = false;
   readonly #wakeAgain = new Set<string>();
+  readonly #handoffTurns = new Map<string, string>();
   readonly #queuePlaces = new Map<string, number>();
   #nextQueuePlace = 0;
   readonly #heldBehind = new Map<string, Set<string>>();
@@ -299,6 +302,7 @@ export class ChannelService {
       recipientAgentIds: string[];
       sourcePaths: string[];
       senderTaskId?: string;
+      senderTurnId?: string;
       historyScope?: ChannelHistoryScopeInput;
     },
   ) {
@@ -311,6 +315,7 @@ export class ChannelService {
       sourcePaths: input.sourcePaths,
       senderAgentId: input.senderAgentId,
       ...(input.senderTaskId ? { senderTaskId: input.senderTaskId } : {}),
+      ...(input.senderTurnId ? { senderTurnId: input.senderTurnId } : {}),
       ...(input.historyScope ? { historyScope: input.historyScope } : {}),
     };
     const actor = this.agentActor(input.senderAgentId);
@@ -319,6 +324,18 @@ export class ChannelService {
       Effect.suspend(() => this.apply(command, actor)),
     );
   });
+
+  handoffTurnId(requestMessageId: string): string | null {
+    return this.#handoffTurns.get(requestMessageId) ?? null;
+  }
+
+  #rememberHandoffTurn(requestMessageId: string, turnId: string): void {
+    this.#handoffTurns.set(requestMessageId, turnId);
+    for (const oldest of this.#handoffTurns.keys()) {
+      if (this.#handoffTurns.size <= HANDOFF_TURN_LIMIT) break;
+      this.#handoffTurns.delete(oldest);
+    }
+  }
 
   readonly postNote = Effect.fn("ChannelService.postNote")(function* (
     this: ChannelService,
@@ -1139,6 +1156,7 @@ export class ChannelService {
           : Effect.void,
       ),
     );
+    if (command.senderTurnId) this.#rememberHandoffTurn(id, command.senderTurnId);
     this.publish(channel.id);
     yield* this.wake(channel.id);
     return result;
