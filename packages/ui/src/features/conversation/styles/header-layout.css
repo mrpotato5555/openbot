@@ -14,9 +14,15 @@
 .conversation-heading-group,
 .conversation-header-actions {
   display: flex;
-  min-height: var(--openbot-control-sm);
   align-items: center;
   gap: var(--openbot-space-1);
+}
+
+.conversation-heading-group > .conversation-title,
+.conversation-header-actions > * {
+  display: flex;
+  min-height: var(--openbot-control-sm);
+  align-items: center;
   border: 1px solid var(--openbot-glass-border);
   border-radius: var(--openbot-radius-pill);
   background: var(--openbot-glass-sheen), var(--openbot-glass-surface);
