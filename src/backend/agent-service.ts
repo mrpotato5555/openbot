@@ -274,6 +274,7 @@ import { DeltaBuffer } from "./agent/delta-buffer";
 import type { SectionTeammates } from "./agent/developer-instructions";
 import { DrainScheduler } from "./agent/drain-scheduler";
 import { DuplicationGate, toAgentDuplicationFailed } from "./agent/duplication-gate";
+import type { AgentEmail } from "./agent/email-tool";
 import type { FailureContext, FailureSignal } from "./agent/failure-signal";
 import { FeedbackWithdrawal } from "./agent/feedback-withdrawal";
 import {
@@ -427,6 +428,7 @@ import { ChannelRequestReturns } from "./channel-request-returns";
 import { ChannelRoutineScheduler } from "./channel-routine-scheduler";
 import { ChannelService, channelLeadFailureText } from "./channel-service";
 import type { BundledProviderExecutables } from "./cli";
+import { coalescedPasses } from "./coalesced-passes";
 import type { ConversationMarkerExclusions } from "./conversation-read-store";
 import {
   type ConversationSearchBudget,
@@ -435,6 +437,7 @@ import {
 } from "./conversation-search";
 import type { CrmHandle } from "./crm/crm";
 import { crmChangedEvent } from "./crm/crm-changed-event";
+import type { ConversationPageOptions } from "./database/conversation-queries";
 import type { ProviderSession } from "./database/provider-sessions";
 import type { ServerRecapPerson } from "./database/server-recap";
 import { readServerRecapInWorker, readUsageReportInWorker } from "./database/usage-report-reader";
@@ -578,6 +581,7 @@ export interface AgentServiceOptions {
   usageReportWorkerPath?: string | null;
   conversationSearch?: ConversationSearchHandle;
   hiddenModels?: (provider: AgentProvider) => ReadonlySet<string> | undefined;
+  sendsVoiceAudio?: (provider: string) => boolean;
   marketplaceAppServer?: (appId: string) => MarketplaceAppServer | null;
   listedMarketplaceApps?: () => readonly string[];
   passwordManagerConnected?: (manager: PasswordManagerId) => boolean;
@@ -590,6 +594,7 @@ export interface AgentServiceOptions {
   clientComputer?: ClientComputer | null;
   crm?: (() => CrmHandle | null) | undefined;
   crmAgentVisibleToMembers?: ((agentId: string) => boolean) | undefined;
+  email?: (() => AgentEmail | null) | undefined;
   personCanAdminister?: ((personId: string) => boolean) | undefined;
   mcpServerOwners?: McpServerOwnerHooks | undefined;
   sidebarLayout?: AgentSidebar | null;
@@ -715,6 +720,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     { readAt: number; people: readonly ServerRecapPerson[]; recaps: Map<string, ServerRecap> }
   >();
   readonly #serverRecapReads = Semaphore.makeUnsafe(1);
+  readonly #backfillProviderHistory = coalescedPasses(() =>
+    this.#boot.backfillProviderHistory().pipe(
+      Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.void)),
+      Effect.andThen(this.#boot.compactThreadEvents().pipe(Effect.forkIn(this.#scope), Effect.asVoid)),
+    ),
+  );
   readonly #warmGenerations = new WarmGenerations({
     ownerFor: (provider) => this.#providers.currentClient(provider),
     createClient: (provider) => this.#providers.createProfileClient(provider),
@@ -756,6 +767,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #usageReportWorkerPath: string | null;
   readonly #conversationSearch: ConversationSearchHandle;
   readonly #hiddenModels: AgentServiceOptions["hiddenModels"];
+  readonly #sendsVoiceAudio: AgentServiceOptions["sendsVoiceAudio"];
   readonly #clearPictureBackground: AgentServiceOptions["clearPictureBackground"];
   readonly #providers: ProviderRuntime;
   readonly #providerUseChanges = Semaphore.makeUnsafe(1);
@@ -824,6 +836,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#usageReportWorkerPath = options.usageReportWorkerPath ?? null;
     this.#conversationSearch = options.conversationSearch ?? mainThreadConversationSearch(options.store.database);
     this.#hiddenModels = options.hiddenModels;
+    this.#sendsVoiceAudio = options.sendsVoiceAudio;
     this.#clearPictureBackground = options.clearPictureBackground;
     const {
       store,
@@ -1010,8 +1023,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             : loaded.messages;
         const threadId = sideThreadId ?? this.#store.get(agentId)?.threadId;
         return threadId
-          ? this.#store.database.readConversationPage(agentId, threadId, { type: "latest" }, MEMORY_REVIEW_MESSAGES)
-              .messages
+          ? this.#store.database.readLatestConversation(agentId, threadId, MEMORY_REVIEW_MESSAGES).messages
           : [];
       },
       turnActive: (agentId, sideThreadId) =>
@@ -1229,11 +1241,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               );
             yield* this.channels.recover();
             this.#channelRoutines.reconcileAll();
-            yield* this.#boot.backfillProviderHistory().pipe(
-              Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.failCause(cause) : Effect.void)),
-              Effect.andThen(this.#boot.compactThreadEvents()),
-              Effect.forkIn(this.#scope),
-            );
+            yield* this.#backfillProviderHistory().pipe(Effect.forkIn(this.#scope));
           }).pipe(
             Effect.ensuring(
               Effect.sync(() => {
@@ -2183,6 +2191,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         tagReferences: (agentId, threadId) => this.#tagReferences(agentId, threadId),
         liveVoiceRelayed: (deliveryId) => this.#liveVoiceRelayed.get(deliveryId) ?? null,
         fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
+        sendsVoiceAudio: (provider) => this.#sendsVoiceAudio?.(provider) === true,
         sharedComputers: (memberId) => this.#sharedComputers(memberId),
         closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
         isStopping: () => this.#stopping,
@@ -2318,6 +2327,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         tagReferences: (agentId, threadId) => this.#tagReferences(agentId, threadId),
         liveVoiceRelayed: (deliveryId) => this.#liveVoiceRelayed.get(deliveryId) ?? null,
         fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
+        sendsVoiceAudio: (provider) => this.#sendsVoiceAudio?.(provider) === true,
         sharedComputers: (memberId) => this.#sharedComputers(memberId),
         closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
         turnSession: (turnId) => this.#turn.turnSession(turnId),
@@ -2577,6 +2587,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ...(options.clientComputer === undefined ? {} : { clientComputer: options.clientComputer }),
       fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
       ...(options.crm === undefined ? {} : { crm: options.crm }),
+      ...(options.email === undefined ? {} : { email: options.email }),
       ...(options.crmAgentVisibleToMembers === undefined
         ? {}
         : { crmAgentVisibleToMembers: options.crmAgentVisibleToMembers }),
@@ -3588,8 +3599,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           : this.#conversation.loadedExecutionSnapshot(taskThreadId);
       const messages =
         loaded?.messages ??
-        this.#store.database.readConversationPage(agent.id, threadId, { type: "latest" }, SIDE_QUESTION_CHAT_MESSAGES)
-          .messages;
+        this.#store.database.readLatestConversation(agent.id, threadId, SIDE_QUESTION_CHAT_MESSAGES).messages;
       const client = this.#providers.createProfileClient(agent.provider, agent.providerAccountId);
       return yield* this.#profileClients
         .run(client, (cancelled) =>
@@ -7284,12 +7294,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
   }
 
+  readConversationMetadataFor(agentId: string, memberId: string, options: ConversationMarkerExclusions) {
+    return this.#reader
+      .readMetadataFor(agentId, memberId, options)
+      .pipe(
+        Effect.mapError(
+          (failure) => new AgentLifecycleFailed({ operation: "readConversationMetadataFor", cause: failure.cause }),
+        ),
+      );
+  }
+
   readConversationPageFor(
     agentId: string,
     memberId: string,
     anchor?: ConversationPageAnchor,
     limit?: number,
-    options?: ConversationMarkerExclusions,
+    options?: ConversationPageOptions,
     purpose: "chat" | "background" = "background",
   ): Effect.Effect<ConversationPage, AgentLifecycleFailed> {
     return this.#reader.readPageFor(agentId, memberId, anchor, limit, options).pipe(
@@ -7770,17 +7790,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       conversation: { agentId: input.agentId, threadId, activeTurnId: null, revision: 0, messages: [] },
       hasOlder,
     });
-    if (input.limit === 0)
-      return none(database.conversationCountBefore(threadId, input.beforeMessageId, exclusions) > 0);
+    if (input.limit === 0) return none(database.conversationHasBefore(threadId, input.beforeMessageId, exclusions));
     const cursor = database.conversationCursorAt(threadId, input.beforeMessageId);
     if (!cursor) return none(false);
-    const page = database.readConversationPage(
-      input.agentId,
-      threadId,
-      { type: "before", cursor },
-      input.limit,
-      exclusions,
-    );
+    const page = database.readConversationPage(input.agentId, threadId, { type: "before", cursor }, input.limit, {
+      ...exclusions,
+      history: "cursor",
+    });
     return {
       conversation: {
         agentId: input.agentId,
@@ -7802,7 +7818,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       threadId,
       { type: "around", messageId: input.messageId },
       input.limit,
-      exclusions,
+      { ...exclusions, history: "cursor" },
     );
     const last = page.messages.at(-1);
     return {
