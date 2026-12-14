@@ -215,3 +215,7 @@
     border-color var(--openbot-duration-slow) ease,
     box-shadow var(--openbot-duration-slow) ease;
 }
+
+.conversation-header-actions .ui-button {
+  border-radius: var(--openbot-radius-pill);
+}

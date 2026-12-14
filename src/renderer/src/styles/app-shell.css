@@ -3576,3 +3576,16 @@ textarea {
 .app-left-column .window-rail > * {
   flex: 0 0 auto;
 }
+
+.sidebar [role="tab"] {
+  border-radius: var(--openbot-radius-pill);
+}
+
+.sidebar [role="tab"][aria-selected="true"],
+.sidebar [role="tab"][data-selected] {
+  background: var(--openbot-glass-surface);
+}
+
+.sidebar .agent-row {
+  border-radius: var(--openbot-radius-lg);
+}
