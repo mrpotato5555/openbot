@@ -487,11 +487,13 @@ export function WorkspaceShell(props: {
           left={
             <Show when={!secondaryWindow}>
               <div class="app-left-column">
-                <WorkspaceServerRail />
                 <Show when={!fullScreenServer() && !noServers()}>
                   <WorkspaceSidebar peopleEnabled={activePeopleEnabled()} />
                 </Show>
-                <WorkspacePageRail hidden={remoteDesktopWorkspaceVisible() || noServers()} />
+                <div class="app-left-footer">
+                  <WorkspaceServerRail />
+                  <WorkspacePageRail hidden={remoteDesktopWorkspaceVisible() || noServers()} />
+                </div>
               </div>
             </Show>
           }
