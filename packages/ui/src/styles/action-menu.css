@@ -1,10 +1,10 @@
 :root {
-  --ui-menu-radius: var(--openbot-radius-card);
+  --ui-menu-radius: var(--openbot-radius-xl);
   --ui-menu-padding: var(--openbot-space-1-5);
   --ui-menu-item-radius: calc(var(--ui-menu-radius) - var(--ui-menu-padding) + var(--openbot-space-0-5));
   --ui-menu-inset: calc(var(--openbot-space-2) + var(--openbot-space-0-5));
   --ui-menu-bg: var(--openbot-bg-sheet);
-  --ui-popover-frost: 65%;
+  --ui-popover-frost: 58%;
   --ui-popover-frost-filter: blur(calc(var(--openbot-space-1) * 8));
   --ui-popover-frost-bg: color-mix(in srgb, var(--ui-menu-bg) var(--ui-popover-frost), transparent);
   --ui-popover-frost-sunken: color-mix(in srgb, var(--openbot-bg-sheet-inset) 25%, transparent);
