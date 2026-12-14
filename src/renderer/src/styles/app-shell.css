@@ -9,8 +9,8 @@
   height: 100%;
   margin: 0;
   grid-template-columns: var(--left-panel-width, 280px) 0 minmax(0, 1fr);
-  gap: var(--openbot-space-2);
-  padding: var(--openbot-space-2);
+  gap: var(--openbot-space-3);
+  padding: var(--openbot-space-3);
   overflow: hidden;
   border: 0;
   border-radius: 0;
