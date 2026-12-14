@@ -2492,8 +2492,8 @@ html.ui-textarea-resizing {
   place-items: center;
   padding: var(--openbot-space-6);
   background: var(--openbot-dialog-overlay);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(var(--openbot-glass-blur-raised));
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-raised));
   animation: ui-dialog-overlay-in var(--openbot-duration-overlay) var(--openbot-ease-out);
 
   -webkit-app-region: no-drag;
