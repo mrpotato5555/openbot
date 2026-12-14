@@ -28,6 +28,13 @@
   --openbot-glass-border: rgba(20, 20, 20, 0.12);
   --openbot-glass-highlight: rgba(255, 255, 255, 0.6);
   --openbot-glass-shadow: transparent;
+  --openbot-glass-edge-top: rgba(255, 255, 255, 0.8);
+  --openbot-glass-edge-bottom: rgba(20, 20, 20, 0.04);
+  --openbot-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 40%);
+  --openbot-bg-canvas-wash: radial-gradient(120% 90% at 50% 0%, rgba(120, 130, 160, 0.1), rgba(245, 245, 246, 0) 60%);
+  --openbot-bg-frame-wash: radial-gradient(100% 100% at 50% 0%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 55%);
+  --openbot-shadow-float: 0 18px 48px rgba(20, 20, 20, 0.12);
+  --openbot-shadow-float-soft: 0 8px 24px rgba(20, 20, 20, 0.08);
   --openbot-scroll-edge-overlay: rgba(245, 245, 246, 0.72);
 
   --openbot-border: rgba(20, 20, 20, 0.07);

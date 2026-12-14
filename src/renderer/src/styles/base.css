@@ -13,7 +13,8 @@ body,
 }
 
 body {
-  background: var(--openbot-bg-canvas);
+  background: var(--openbot-bg-canvas-wash), var(--openbot-bg-canvas);
+  background-attachment: fixed;
   color: var(--openbot-text-primary);
   -webkit-font-smoothing: antialiased;
 }
