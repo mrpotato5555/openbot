@@ -249,8 +249,11 @@ export class StorageUsageScanner {
       });
 
     const db = this.#sources.database();
-    let threads = channelFiles ? [] : yield* storedSync(() => storageThreads(db, input.agentId));
-    if (input.scope === "conversation") threads = threads.filter((thread) => thread.threadId === input.conversationId);
+    const threadId = input.scope === "conversation" ? input.conversationId : undefined;
+    const threads =
+      channelFiles || (input.scope === "conversation" && threadId === undefined)
+        ? []
+        : yield* storedSync(() => storageThreads(db, input.agentId, threadId));
     const threadById = new Map(threads.map((thread) => [thread.threadId, thread]));
     const placements = yield* this.#placements(db, threadById);
     const files = yield* this.#measureFiles(input, placements, threadById, channelFiles);
@@ -354,10 +357,13 @@ export class StorageUsageScanner {
   ): Effect.fn.Return<Map<string, StoragePlacement[]>, StoredStateFailure> {
     const byAttachment = new Map<string, StoragePlacement[]>();
     if (threadById.size === 0) return byAttachment;
-    let afterId: string | null = "";
+    const threadId = threadById.size === 1 ? threadById.keys().next().value : undefined;
+    let afterId: string | null = threadId === undefined ? "" : `${threadId}:`;
     while (afterId !== null) {
       const cursor: string = afterId;
-      const page: ReturnType<typeof storagePlacementPage> = yield* storedSync(() => storagePlacementPage(db, cursor));
+      const page: ReturnType<typeof storagePlacementPage> = yield* storedSync(() =>
+        storagePlacementPage(db, cursor, threadId),
+      );
       for (const placement of page.placements) {
         if (!threadById.has(placement.threadId)) continue;
         const list = byAttachment.get(placement.attachmentId);
@@ -380,7 +386,8 @@ export class StorageUsageScanner {
     const channelMessage = new Map(channelFiles?.map((entry) => [entry.attachmentId, entry.messageId]));
     const seen = new Set<string>();
     const selected: Omit<MeasuredFile, "bytes" | "status" | "modifiedAt">[] = [];
-    for (const stored of this.#sources.mailbox.listStoredFiles()) {
+    const ids = channelFiles ? channelMessage.keys() : input.scope === "conversation" ? placements.keys() : undefined;
+    for (const stored of this.#sources.mailbox.listStoredFiles(ids)) {
       if (seen.has(stored.attachment.id)) continue;
       const shown = [...(placements.get(stored.attachment.id) ?? [])].sort((left, right) =>
         left.createdAt.localeCompare(right.createdAt),
@@ -475,11 +482,12 @@ export class StorageUsageScanner {
     threadSizes: ReadonlyMap<string, { bytes: number }>,
   ): AgentStorageRow {
     const chats = threads.filter((thread) => thread.agentId === agentId);
-    const owned = files.filter((file) =>
-      file.threadIds.size === 0
-        ? file.agentId === agentId
-        : chats.some((thread) => file.threadIds.has(thread.threadId)),
-    );
+    const chatIds = new Set(chats.map((thread) => thread.threadId));
+    const owned = files.filter((file) => {
+      if (file.threadIds.size === 0) return file.agentId === agentId;
+      for (const id of file.threadIds) if (chatIds.has(id)) return true;
+      return false;
+    });
     const chatBytes = chats.reduce((total, thread) => total + (threadSizes.get(thread.threadId)?.bytes ?? 0), 0);
     return {
       agentId,
@@ -635,7 +643,7 @@ export class StorageUsageService {
   }).bind(this);
 
   readonly deleteFile = Effect.fn("StorageUsage.deleteFile")(function* (this: StorageUsageService, fileId: string) {
-    if (!this.#sources.mailbox.listStoredFiles().some((file) => file.attachment.id === fileId))
+    if (this.#sources.mailbox.listStoredFiles([fileId]).length === 0)
       return yield* new StoredStateFailure({ cause: new StorageNotFoundError(sourceText("error.backend.fileGone")) });
     yield* this.#sources.mailbox.deleteStoredFile(fileId).pipe(Effect.ensuring(Effect.sync(() => this.#afterRemove())));
   }).bind(this);

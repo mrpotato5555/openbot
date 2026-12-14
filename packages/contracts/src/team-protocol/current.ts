@@ -343,6 +343,7 @@ import { VAULT_V3_CAPABILITY } from "./vault-v3";
 import { VAULT_V4_CAPABILITY } from "./vault-v4";
 import { TEAM_VIDEO_GENERATION_CAPABILITY } from "./video-generation-v1";
 import { VOICE_AGENT_PREPARE_CAPABILITY } from "./voice-agent-prepare-v1";
+import { VOICE_MESSAGE_AUDIO_CAPABILITY } from "./voice-message-audio-v1";
 import { VOICE_TRANSCRIPTION_CAPABILITY } from "./voice-transcription-v1";
 import { WATCH_RELAY_TEAM_CAPABILITY } from "./watch-relay-v1";
 import { WEBHOOK_AGENT_SECRET_CAPABILITY } from "./webhook-agent-secret-v1";
@@ -1087,6 +1088,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [SYNC_LOG_META_CAPABILITY, V10],
   [CHANNEL_PARALLEL_JOBS_CAPABILITY, V10],
   [FEEDBACK_CHECK_CAPABILITY, V10],
+  [VOICE_MESSAGE_AUDIO_CAPABILITY, V10],
   [HOST_SKILLMD_MARKETPLACE_CAPABILITY, V10],
   [SKILLMD_SKILLS_CAPABILITY, V10],
   [PROMPT_SUGGESTION_CAPABILITY, V10],

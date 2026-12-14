@@ -33,6 +33,8 @@ import {
   decodePromptCacheTtlSetting,
   decodeProviderModelVisibility,
   decodeServerAuditLog,
+  decodeSetVoiceAudioInput,
+  decodeVoiceAudioSetting,
   type HostAgentLimitInput,
   type HostDecisionSettings,
   type HostPersonality,
@@ -74,6 +76,7 @@ import {
   type ServerAuditLog,
   type ServerAuditName,
   type ServerSummary,
+  type SetVoiceAudioInput,
   UPDATE_RESTART_MODES,
   type UpdateHostIdentityInput,
   type UpdateRestartMode,
@@ -205,6 +208,10 @@ import {
   HOST_SKILLMD_MARKETPLACE_CAPABILITY,
   HOST_SKILLMD_MARKETPLACE_ROUTES,
 } from "@openbot/contracts/team-protocol/skillmd-marketplace-v1";
+import {
+  VOICE_MESSAGE_AUDIO_CAPABILITY,
+  VOICE_MESSAGE_AUDIO_ROUTES,
+} from "@openbot/contracts/team-protocol/voice-message-audio-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
@@ -250,6 +257,7 @@ import {
 } from "../server-system-prompts-preference-store";
 import { parseServerTimezone, type ServerTimezonePreferenceStore } from "../server-timezone-preference-store";
 import type { SkillLearningPreferenceStore } from "../skill-learning-preference-store";
+import type { VoiceAudioControl } from "../voice-audio-preference-store";
 import { parseAgentMemoryLimitPreference, parseHostUpdateSettings, parseMemoryReviewPreference } from "./app-inputs";
 import type { IpcGroupHandlers } from "./define-ipc-group";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
@@ -286,6 +294,7 @@ interface HostAdminIpcDependencies {
   serverSystemPrompts: Pick<ServerSystemPromptsPreferenceStore, "get" | "set">;
   serverSkillmdMarketplace: Pick<ServerSkillmdMarketplacePreferenceStore, "get" | "set">;
   serverDecision: Pick<ServerDecisionPreferenceStore, "get" | "set">;
+  voiceAudio: Pick<VoiceAudioControl, "read" | "set">;
   decision: Pick<DecisionService, "ask">;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
@@ -323,6 +332,7 @@ export function hostAdminIpcHandlers({
   hostAgentLimit,
   serverPersonality,
   serverDecision,
+  voiceAudio,
   decision,
   serverSharedInstructions,
   serverSystemPrompts,
@@ -423,6 +433,11 @@ export function hostAdminIpcHandlers({
     return runCauseEffect(
       remoteServers.request(serverId, route, decodeHostSkillmdMarketplace, { method: "POST", body }),
     );
+  }
+  function remoteVoiceAudio(serverId: string, route: string, body: SetVoiceAudioInput | Record<string, never>) {
+    if (!remoteServers.supportsCapability(serverId, VOICE_MESSAGE_AUDIO_CAPABILITY))
+      throw new Error(sourceText("error.team.voiceAudioUnsupported"));
+    return runCauseEffect(remoteServers.request(serverId, route, decodeVoiceAudioSetting, { method: "POST", body }));
   }
   function remoteDecisionSettings(
     serverId: string,
@@ -804,6 +819,14 @@ export function hostAdminIpcHandlers({
         local: (setting) => runCauseEffect(serverSkillmdMarketplace.set(setting)),
         remote: (setting, serverId) =>
           remoteSkillmdMarketplace(serverId, HOST_SKILLMD_MARKETPLACE_ROUTES.update, setting),
+      }),
+      getVoiceAudio: scopedQueryHandler({
+        local: () => voiceAudio.read(),
+        remote: (serverId) => remoteVoiceAudio(serverId, VOICE_MESSAGE_AUDIO_ROUTES.settings, {}),
+      }),
+      setVoiceAudio: scopedHandler(decodeSetVoiceAudioInput, {
+        local: (change) => runCauseEffect(voiceAudio.set(change)),
+        remote: (change, serverId) => remoteVoiceAudio(serverId, VOICE_MESSAGE_AUDIO_ROUTES.update, change),
       }),
       getDecisionSettings: scopedQueryHandler({
         local: () => serverDecision.get(),

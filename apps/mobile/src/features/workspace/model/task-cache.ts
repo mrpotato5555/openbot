@@ -11,51 +11,34 @@ import { type QueryScope, queryKeys } from "./query-keys";
 
 type TaskDelta = Extract<AgentEvent, { type: "agent-task-conversation-delta" }>;
 
-interface MergedTaskDelta {
-  text: string;
-  turnId: string;
-  createdAt: string;
-  itemType: TaskDelta["itemType"];
-}
-
-function applyTaskDeltas(conversation: ConversationSnapshot, deltas: readonly TaskDelta[]): ConversationSnapshot {
-  let revision = conversation.revision;
-  const merged = new Map<string, MergedTaskDelta>();
+function withTaskDeltas(conversation: ConversationSnapshot, deltas: readonly TaskDelta[]): ConversationSnapshot {
+  let { revision, messages } = conversation;
   for (const delta of deltas) {
     if (delta.revision <= revision) continue;
     revision = delta.revision;
-    const previous = merged.get(delta.messageId);
-    merged.set(delta.messageId, {
-      text: (previous?.text ?? "") + delta.delta,
-      turnId: previous?.turnId ?? delta.turnId,
-      createdAt: previous?.createdAt ?? delta.createdAt,
-      itemType: previous?.itemType ?? delta.itemType,
-    });
+    if (messages === conversation.messages) messages = messages.slice();
+    const index = messages.findIndex((message) => message.id === delta.messageId);
+    const previous = messages[index];
+    if (previous) {
+      messages[index] = {
+        ...previous,
+        text: previous.text + delta.delta,
+        status: "streaming",
+        ...(delta.itemType !== undefined && previous.itemType === undefined ? { itemType: delta.itemType } : {}),
+      };
+    } else {
+      messages.push({
+        id: delta.messageId,
+        turnId: delta.turnId,
+        author: "assistant",
+        text: delta.delta,
+        createdAt: delta.createdAt,
+        status: "streaming",
+        ...(delta.itemType === undefined ? {} : { itemType: delta.itemType }),
+      });
+    }
   }
-  if (merged.size === 0) return conversation;
-  const messages = conversation.messages.map((message) => {
-    const change = merged.get(message.id);
-    if (!change) return message;
-    merged.delete(message.id);
-    return {
-      ...message,
-      text: message.text + change.text,
-      status: "streaming" as const,
-      ...(change.itemType !== undefined && message.itemType === undefined ? { itemType: change.itemType } : {}),
-    };
-  });
-  for (const [id, change] of merged) {
-    messages.push({
-      id,
-      turnId: change.turnId,
-      author: "assistant" as const,
-      text: change.text,
-      createdAt: change.createdAt,
-      status: "streaming" as const,
-      ...(change.itemType === undefined ? {} : { itemType: change.itemType }),
-    });
-  }
-  return { ...conversation, revision, messages };
+  return messages === conversation.messages ? conversation : { ...conversation, revision, messages };
 }
 
 interface PendingTaskDeltas {
@@ -72,7 +55,7 @@ function flushTaskDeltas(): void {
   const pending = [...pendingTaskDeltas.values()];
   pendingTaskDeltas.clear();
   for (const { queryClient, queryKey, deltas } of pending) {
-    queryClient.setQueryData<ConversationSnapshot>(queryKey, (stored) => stored && applyTaskDeltas(stored, deltas));
+    queryClient.setQueryData<ConversationSnapshot>(queryKey, (stored) => stored && withTaskDeltas(stored, deltas));
   }
 }
 
