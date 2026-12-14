@@ -3267,21 +3267,6 @@ textarea {
   display: none;
 }
 
-.sidebar-compact .agent-row-copy {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
-  text-overflow: ellipsis;
-  text-align: center;
-  white-space: nowrap;
-  font-size: var(--openbot-text-xs);
-  line-height: var(--openbot-leading-xs);
-  color: var(--openbot-text-muted);
-}
-
 .sidebar-compact .agent-row-copy :is(.agent-row-time, .agent-row-wait-chip, .agent-role-badge) {
   display: none;
 }
@@ -3695,6 +3680,7 @@ textarea {
   order: 0;
   width: auto;
   margin: 0;
+  margin-inline-start: auto;
 }
 
 .app-left-footer .window-rail-end .window-rail-group {
@@ -3762,7 +3748,6 @@ textarea {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  margin-inline-end: auto;
   border-top: 0;
   padding-top: 0;
 }
@@ -3787,15 +3772,13 @@ textarea {
   display: none;
 }
 
-.app-left-footer .window-rail-end {
-  order: 1;
-  width: auto;
-  margin: 0;
-  margin-inline-start: auto;
-}
-
 .app-left-footer .window-rail-end .window-rail-group {
-  justify-content: flex-start;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  justify-content: flex-end;
 }
 
 .app-left-footer .window-rail-server-slot {
