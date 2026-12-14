@@ -916,16 +916,11 @@ textarea {
   min-width: 0;
   overflow: hidden;
   flex-direction: column;
-  border: 1px solid var(--openbot-glass-border);
-  border-radius: var(--openbot-radius-island);
-  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--openbot-text-primary);
   container-type: inline-size;
-  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
-  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
-  box-shadow:
-    inset 0 1px 0 var(--openbot-glass-edge-top),
-    var(--openbot-shadow-float-soft);
 }
 
 .sidebar-topbar {
@@ -3596,7 +3591,12 @@ textarea {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: var(--openbot-space-2);
+  border: 1px solid var(--openbot-glass-border);
+  border-radius: var(--openbot-radius-island);
+  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
 }
 
 .app-left-column > .sidebar {
@@ -3610,13 +3610,14 @@ textarea {
   flex: 0 0 auto;
   flex-direction: column;
   gap: var(--openbot-space-1);
-  border: 1px solid var(--openbot-glass-border);
-  border-radius: var(--openbot-radius-island);
-  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--openbot-glass-border);
+  background: transparent;
   padding: var(--openbot-space-1) var(--openbot-space-2);
-  box-shadow: inset 0 1px 0 var(--openbot-glass-edge-top);
-  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
-  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .app-left-footer > .server-rail,
@@ -3718,4 +3719,61 @@ textarea {
 .conversation-header-actions > button:hover,
 .conversation-heading-group > .agent-threads-header > *:hover {
   background: var(--openbot-glass-surface-hover);
+}
+
+.app-left-footer .window-rail-usage-group {
+  width: 100%;
+  order: -1;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding-block: var(--openbot-space-0-5);
+}
+
+.app-left-footer .window-rail-usage-group::-webkit-scrollbar {
+  display: none;
+}
+
+.app-left-footer .window-rail {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-left-footer .window-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.app-left-footer .window-rail-group {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-left-footer .window-rail-group::-webkit-scrollbar {
+  display: none;
+}
+
+.app-left-footer .window-rail-end {
+  order: 1;
+  width: 100%;
+  margin: 0;
+}
+
+.app-left-footer .window-rail-end .window-rail-group {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.app-left-footer .window-rail-usage-ring {
+  width: 22px;
+  height: 22px;
+}
+
+.window-rail .window-rail-button > svg {
+  width: var(--openbot-icon-md);
+  height: var(--openbot-icon-md);
 }

@@ -32,7 +32,7 @@ function order(a: Row, b: Row) {
   );
 }
 
-export function usageRingLayout(rows: readonly Row[], slots: number) {
+export function usageRingLayout(rows: readonly Row[]) {
   const providers = new Set(
     rows.filter((row) => row.reportsUsage && (row.windows.length || row.readFailed)).map((row) => row.provider),
   );
@@ -65,13 +65,7 @@ export function usageRingLayout(rows: readonly Row[], slots: number) {
     );
     rings.push({ provider, rows: accounts, reading });
   }
-  if (rings.length <= slots) return { shown: rings, more: [] };
-  const kept = new Set(
-    [...rings]
-      .sort((a, b) => (a.reading.remainingPercent ?? 100) - (b.reading.remainingPercent ?? 100))
-      .slice(0, slots - 1),
-  );
-  return { shown: rings.filter((ring) => kept.has(ring)), more: rings.filter((ring) => !kept.has(ring)) };
+  return { shown: rings, more: [] };
 }
 
 const RING = { center: 17, radius: 15, stroke: 2.25, spacing: 4.5, tick: 2 };

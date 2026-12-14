@@ -11,11 +11,11 @@
   --openbot-bg-chrome-glass: rgba(38, 38, 40, 0.96);
   --openbot-border-chrome-glass: rgba(255, 255, 255, 0.08);
 
-  --openbot-bg-canvas: #0a0a0c;
-  --openbot-bg-frame: #050506;
+  --openbot-bg-canvas: #000000;
+  --openbot-bg-frame: #000000;
   --openbot-bg-sheet-inset: #08080a;
-  --openbot-bg-canvas-clear: rgba(10, 10, 12, 0);
-  --openbot-bg-sidebar: #0b0b0e;
+  --openbot-bg-canvas-clear: rgba(0, 0, 0, 0);
+  --openbot-bg-sidebar: #000000;
   --openbot-marketplace-detail-bg: #070709;
   --openbot-bg-surface: #131316;
   --openbot-bg-surface-raised: #17171b;
