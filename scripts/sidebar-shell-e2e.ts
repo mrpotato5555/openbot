@@ -100,8 +100,9 @@ function parseProbeFacts(value: unknown): {
   overflowChip: boolean;
   leftColumnInset: { left: number; top: number; right: number; bottom: number } | null;
   darwin: boolean;
-  logo: { insideUsage: boolean } | null;
   settingsHidden: boolean;
+  railLogo: boolean;
+  footerButtons: { count: number; uniform: boolean; heights: string[]; odd: string[] } | null;
 } {
   assert.ok(typeof value === "object" && value !== null, "the probe did not return an object");
   if (!("leftColumn" in value) || !("footer" in value) || !("usageGroup" in value) || !("featuresGroup" in value)) {
@@ -113,8 +114,11 @@ function parseProbeFacts(value: unknown): {
   if (!("canvas" in value) || !("overflowChip" in value) || !("noBlur" in value)) {
     throw new Error("the probe facts are missing the environment facts");
   }
-  if (!("leftColumnInset" in value) || !("logo" in value) || !("darwin" in value) || !("settingsHidden" in value)) {
+  if (!("leftColumnInset" in value) || !("darwin" in value) || !("settingsHidden" in value)) {
     throw new Error("the probe facts are missing the geometry facts");
+  }
+  if (!("railLogo" in value) || !("footerButtons" in value)) {
+    throw new Error("the probe facts are missing the footer facts");
   }
   const leftColumn = readStyleFacts(value.leftColumn);
   const footer = readStyleFacts(value.footer);
@@ -164,14 +168,26 @@ function parseProbeFacts(value: unknown): {
             bottom: value.leftColumnInset.bottom,
           }
         : null,
-    logo:
-      typeof value.logo === "object" &&
-      value.logo !== null &&
-      "insideUsage" in value.logo &&
-      typeof value.logo.insideUsage === "boolean"
-        ? { insideUsage: value.logo.insideUsage }
-        : null,
     settingsHidden: value.settingsHidden === true,
+    railLogo: value.railLogo === true,
+    footerButtons:
+      typeof value.footerButtons === "object" &&
+      value.footerButtons !== null &&
+      "count" in value.footerButtons &&
+      "uniform" in value.footerButtons &&
+      "heights" in value.footerButtons &&
+      "odd" in value.footerButtons &&
+      typeof value.footerButtons.count === "number" &&
+      typeof value.footerButtons.uniform === "boolean" &&
+      Array.isArray(value.footerButtons.heights) &&
+      Array.isArray(value.footerButtons.odd)
+        ? {
+            count: value.footerButtons.count,
+            uniform: value.footerButtons.uniform,
+            heights: value.footerButtons.heights,
+            odd: value.footerButtons.odd,
+          }
+        : null,
   };
 }
 
@@ -210,13 +226,16 @@ async function main() {
       {
         cwd: projectRoot,
         env: { ...withoutElectronRuntimeFlags(process.env), DISPLAY: process.env.DISPLAY ?? ":0" },
-        stdio: ["ignore", "pipe", "ignore"],
+        stdio: ["ignore", "pipe", "pipe"],
         shell: false,
       },
     );
     const output = await new Promise<string>((resolveOutput, rejectOutput) => {
       let buffer = "";
-      probe.stdout.on("data", (chunk: Buffer) => {
+      probe.stdout?.on("data", (chunk: Buffer) => {
+        buffer += chunk.toString();
+      });
+      probe.stderr?.on("data", (chunk: Buffer) => {
         buffer += chunk.toString();
       });
       probe.once("error", rejectOutput);
@@ -276,16 +295,16 @@ async function main() {
       `.app-left-column inset=${JSON.stringify(inset)} darwin=${facts.darwin}`,
     );
     record(
-      "rail-logo-at-row-start",
-      facts.darwin || (facts.logo !== null && facts.logo.insideUsage),
-      `logo=${JSON.stringify(facts.logo)} darwin=${facts.darwin}`,
-    );
-    record(
       "sidebar-hidden-in-settings",
       facts.settingsHidden,
       `.app-left-column hidden in settings=${facts.settingsHidden}`,
     );
-
+    record("rail-logo-removed", facts.railLogo === false, `rail logo present=${facts.railLogo}`);
+    record(
+      "footer-buttons-uniform",
+      facts.footerButtons !== null && facts.footerButtons.count > 0 && facts.footerButtons.uniform,
+      `footer buttons=${JSON.stringify(facts.footerButtons)}`,
+    );
     await mkdir(resolve(projectRoot, ".openbot-build", "sidebar-shell"), { recursive: true });
     await writeFile(reportPath, `${JSON.stringify({ checks, facts }, null, 2)}\n`, "utf8");
 
