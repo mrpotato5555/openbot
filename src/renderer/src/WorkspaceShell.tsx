@@ -449,7 +449,6 @@ export function WorkspaceShell(props: {
     <ConnectorsProvider>
       <WindowBackdrop remoteContent={servers().every((server) => remoteChatContent.enabled(server.id))} />
       <div class="app-window">
-        <WorkspacePageRail hidden={secondaryWindow || remoteDesktopWorkspaceVisible() || noServers()} />
         <WorkspaceFrame
           class={frameClass()}
           empty={emptyWorkspace() ? <WorkspaceServerChoices /> : undefined}
@@ -487,10 +486,13 @@ export function WorkspaceShell(props: {
           topRowControls={topRowControls()}
           left={
             <Show when={!secondaryWindow}>
-              <WorkspaceServerRail />
-              <Show when={!fullScreenServer() && !noServers()}>
-                <WorkspaceSidebar peopleEnabled={activePeopleEnabled()} />
-              </Show>
+              <div class="app-left-column">
+                <WorkspaceServerRail />
+                <Show when={!fullScreenServer() && !noServers()}>
+                  <WorkspaceSidebar peopleEnabled={activePeopleEnabled()} />
+                </Show>
+                <WorkspacePageRail hidden={remoteDesktopWorkspaceVisible() || noServers()} />
+              </div>
             </Show>
           }
           page={<WindowPageView />}

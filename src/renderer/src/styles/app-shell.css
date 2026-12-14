@@ -3458,3 +3458,89 @@ textarea {
   font-size: var(--openbot-text-sm);
   line-height: var(--openbot-leading-sm);
 }
+
+.app-left-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--openbot-space-1-5);
+}
+
+.app-left-column > .sidebar {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-left-column > .server-rail {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  border: 1px solid var(--openbot-glass-border);
+  border-radius: var(--openbot-radius-island);
+  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+}
+
+.app-left-column > .server-rail::before,
+.app-left-column > .server-rail::after {
+  content: none;
+}
+
+.app-left-column .server-rail-list {
+  width: auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.app-left-column .server-rail-remote-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--openbot-space-1);
+}
+
+.app-left-column .window-rail {
+  width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-1) var(--openbot-space-2);
+  border: 1px solid var(--openbot-glass-border);
+  border-radius: var(--openbot-radius-island);
+  background: var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  -webkit-backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  backdrop-filter: blur(var(--openbot-glass-blur-island)) saturate(var(--openbot-glass-saturate));
+  overflow-x: auto;
+}
+
+.app-left-column .window-rail[hidden] {
+  display: none;
+}
+
+.app-left-column .window-rail-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--openbot-space-1);
+}
+
+.app-left-column .window-rail-end {
+  order: -1;
+  width: 100%;
+  margin: 0;
+}
+
+.app-left-column .window-rail-end .window-rail-group {
+  width: 100%;
+}
