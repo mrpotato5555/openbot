@@ -260,4 +260,8 @@ export const messages = {
   "error.agent.retryUnavailable": "Deze beurt kan nu niet opnieuw worden geprobeerd.",
   "error.agent.retryModelUnavailable": "Dit model is nu niet beschikbaar voor deze agent.",
   "error.agent.memorySourceAccount": "Log eerst in bij de geheugen-app voor deze agent.",
+  "error.agent.memorySourceKey":
+    "De geheugenserver weigerde de API-sleutel. Controleer de sleutel en probeer het opnieuw.",
+  "error.agent.memorySourceUnreachable":
+    "De geheugenserver antwoordde niet. Controleer het adres en of de server draait.",
 } as const satisfies PartialTranslation<typeof source>;

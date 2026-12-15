@@ -215,4 +215,6 @@ export const messages = {
   "error.agent.retryUnavailable": "現在無法重試此輪。",
   "error.agent.retryModelUnavailable": "此代理現在無法使用該模型。",
   "error.agent.memorySourceAccount": "請先為此助手登入記憶應用。",
+  "error.agent.memorySourceKey": "記憶伺服器拒絕了 API 金鑰。請檢查金鑰並重試。",
+  "error.agent.memorySourceUnreachable": "記憶伺服器沒有響應。請檢查伺服器地址以及伺服器是否在執行。",
 } as const satisfies PartialTranslation<typeof source>;

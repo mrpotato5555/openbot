@@ -234,4 +234,6 @@ export const messages = {
   "error.agent.retryUnavailable": "Этот ход сейчас нельзя повторить.",
   "error.agent.retryModelUnavailable": "Эта модель сейчас недоступна для этого агента.",
   "error.agent.memorySourceAccount": "Сначала войдите в приложение памяти для этого агента.",
+  "error.agent.memorySourceKey": "Сервер памяти отклонил ключ API. Проверь ключ и попробуй снова.",
+  "error.agent.memorySourceUnreachable": "Сервер памяти не ответил. Проверь адрес и что сервер запущен.",
 } as const satisfies PartialTranslation<typeof source>;

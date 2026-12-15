@@ -213,4 +213,6 @@ export const messages = {
   "error.agent.retryUnavailable": "ลองเทิร์นนี้ใหม่ตอนนี้ไม่ได้",
   "error.agent.retryModelUnavailable": "โมเดลนี้ใช้กับเอเจนต์นี้ไม่ได้ในตอนนี้",
   "error.agent.memorySourceAccount": "ลงชื่อเข้าใช้แอปความจำสำหรับเอเจนต์นี้ก่อน",
+  "error.agent.memorySourceKey": "เซิร์ฟเวอร์หน่วยความจำปฏิเสธคีย์ API ตรวจสอบคีย์แล้วลองอีกครั้ง",
+  "error.agent.memorySourceUnreachable": "เซิร์ฟเวอร์หน่วยความจำไม่ตอบสนอง ตรวจสอบที่อยู่และว่าเซิร์ฟเวอร์กำลังทำงาน",
 } as const satisfies PartialTranslation<typeof source>;

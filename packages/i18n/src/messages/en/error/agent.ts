@@ -241,4 +241,7 @@ export const messages = defineMessages("error.agent", {
   "error.agent.retryUnavailable": "This turn cannot be retried now.",
   "error.agent.retryModelUnavailable": "This model is not available for this agent now.",
   "error.agent.memorySourceAccount": "Sign in to the memory app for this agent first.",
+  "error.agent.memorySourceKey": "The memory server refused the API key. Check the key and try again.",
+  "error.agent.memorySourceUnreachable":
+    "The memory server did not answer. Check the server address and that the server is running.",
 });

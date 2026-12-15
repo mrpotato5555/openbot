@@ -268,6 +268,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent}, belleklerini {name} hesabınıza kaydeder ve orada bulur. Her ajan kendi oturumunu kullanır. OpenBot'un kaydettiği bellekler kalır.",
   "agentSettings.memorySource.readFailed": "Bellek ayarı okunamadı.",
+  "agentSettings.memorySource.platform": "Oturum aç",
+  "agentSettings.memorySource.selfHosted": "Kendi sunucunda",
+  "agentSettings.memorySource.selfHostedValue": "Kendi sunucunda · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "{name} bağlan",
+  "agentSettings.memorySource.selfHostedDescription":
+    "{name} platformu yerine kendi {name} sunucunu kullan. OpenBot sunucu adresini ve anahtarı bu bilgisayarda tutar.",
+  "agentSettings.memorySource.serverUrl": "Sunucu adresi",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "API anahtarı",
+  "agentSettings.memorySource.apiKeyHint": "Sunucuda kimlik doğrulama yoksa boş bırak.",
+  "agentSettings.memorySource.connect": "Bağlan",
+  "agentSettings.memorySource.connecting": "Bağlanıyor",
   "agentSettings.browserProfile.label": "Tarayıcı profili",
   "agentSettings.browserProfile.shared": "Paylaşılan",
   "agentSettings.browserProfile.agent": "Yalnızca bu ajan",

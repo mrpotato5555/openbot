@@ -250,4 +250,7 @@ export const messages = {
   "error.agent.retryUnavailable": "Ce tour ne peut pas être relancé maintenant.",
   "error.agent.retryModelUnavailable": "Ce modèle n’est pas disponible pour cet agent en ce moment.",
   "error.agent.memorySourceAccount": "Connectez-vous d’abord à l’app de mémoire pour cet agent.",
+  "error.agent.memorySourceKey": "Le serveur de mémoire a refusé la clé API. Vérifie la clé et réessaie.",
+  "error.agent.memorySourceUnreachable":
+    "Le serveur de mémoire n'a pas répondu. Vérifie l'adresse et que le serveur est démarré.",
 } as const satisfies PartialTranslation<typeof source>;

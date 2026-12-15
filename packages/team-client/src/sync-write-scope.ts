@@ -18,7 +18,10 @@ import {
   AGENT_MEMORY_SELECTION_PAGE_ROUTE,
 } from "@openbot/contracts/team-protocol/agent-memories-v1";
 import { AGENT_MEMORY_LIMIT_ROUTES } from "@openbot/contracts/team-protocol/agent-memory-limit-v1";
-import { AGENT_MEMORY_SOURCE_ROUTES } from "@openbot/contracts/team-protocol/agent-memory-source-v1";
+import {
+  AGENT_MEMORY_SOURCE_ROUTES,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-memory-source-v1";
 import { AGENT_MODEL_INPUTS_ROUTES } from "@openbot/contracts/team-protocol/agent-model-inputs-v1";
 import { AGENT_NEW_CHAT_ROUTES } from "@openbot/contracts/team-protocol/agent-new-chat-v1";
 import { AGENT_NOTIFICATION_LEVELS_ROUTES } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
@@ -378,6 +381,7 @@ export const READ_POSTS: ReadonlySet<string> = new Set([
   AGENT_SESSION_SETTINGS_ROUTES.read,
   AGENT_INSTRUCTIONS_ROUTES.read,
   AGENT_MEMORY_SOURCE_ROUTES.settings,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.settings,
   HERMES_IMPORT_ROUTES.read,
   NOTIFICATION_RULES_ROUTES.read,
   ROUTINE_FLOWS_ROUTES.canvas,

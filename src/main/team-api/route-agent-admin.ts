@@ -36,6 +36,8 @@ import {
 import {
   AGENT_MEMORY_SOURCE_CAPABILITY,
   AGENT_MEMORY_SOURCE_ROUTES,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-memory-source-v1";
 import { AGENT_NEW_CHAT_CAPABILITY, AGENT_NEW_CHAT_ROUTES } from "@openbot/contracts/team-protocol/agent-new-chat-v1";
 import {
@@ -291,18 +293,34 @@ export async function routeAgentMemorySource(
   const { method, url, capabilities, member, request, json } = context;
   const read = method === "POST" && url.pathname === AGENT_MEMORY_SOURCE_ROUTES.settings;
   const update = method === "POST" && url.pathname === AGENT_MEMORY_SOURCE_ROUTES.update;
-  if (!read && !update) return "unmatched";
+  const selfHostedRead = method === "POST" && url.pathname === AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.settings;
+  const selfHostedUpdate = method === "POST" && url.pathname === AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.update;
+  if (!read && !update && !selfHostedRead && !selfHostedUpdate) return "unmatched";
   const settings = admin?.agentHost;
-  if (!settings || !capabilities.has(AGENT_MEMORY_SOURCE_CAPABILITY))
+  const selfHosted = selfHostedRead || selfHostedUpdate;
+  if (
+    !settings ||
+    !capabilities.has(selfHosted ? AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY : AGENT_MEMORY_SOURCE_CAPABILITY)
+  )
     throw new HttpError(400, sourceText("error.team.agentSettingsUnsupported"));
   requireAdmin(member);
   const body = await readJson(request);
   requireVisibleBodyAgent(body, hiddenAgentIds);
   try {
-    if (read) return json(200, settings.readMemorySource(stringField(body, "agentId")));
+    if (read || selfHostedRead) return json(200, settings.readMemorySource(stringField(body, "agentId")));
     let input: ReturnType<typeof parseUpdateAgentMemorySourceInput>;
     try {
-      input = parseUpdateAgentMemorySourceInput(body);
+      input =
+        selfHostedUpdate && !update
+          ? parseUpdateAgentMemorySourceInput({
+              agentId: stringField(body, "agentId"),
+              memory: stringField(body, "app"),
+              selfHosted: {
+                url: stringField(body, "url"),
+                ...(body.apiKey === undefined ? {} : { apiKey: stringField(body, "apiKey") }),
+              },
+            })
+          : parseUpdateAgentMemorySourceInput(body);
     } catch (error) {
       throw new HttpError(400, error instanceof Error ? error.message : "Invalid memory source.");
     }

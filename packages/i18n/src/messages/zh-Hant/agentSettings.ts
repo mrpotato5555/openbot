@@ -262,6 +262,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} 會在你的 {name} 帳號中儲存和查詢記憶。每個助手使用自己的登入。OpenBot 已儲存的記憶會保留。",
   "agentSettings.memorySource.readFailed": "無法讀取記憶設定。",
+  "agentSettings.memorySource.platform": "登入",
+  "agentSettings.memorySource.selfHosted": "自託管",
+  "agentSettings.memorySource.selfHostedValue": "自託管 · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "連線 {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "使用你自己的 {name} 伺服器，而不是 {name} 平台。OpenBot 會把伺服器地址和金鑰儲存在這台電腦上。",
+  "agentSettings.memorySource.serverUrl": "伺服器 URL",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "API 金鑰",
+  "agentSettings.memorySource.apiKeyHint": "伺服器沒有身份驗證時留空。",
+  "agentSettings.memorySource.connect": "連線",
+  "agentSettings.memorySource.connecting": "正在連線",
   "agentSettings.browserProfile.label": "瀏覽器設定檔",
   "agentSettings.browserProfile.shared": "共用",
   "agentSettings.browserProfile.agent": "僅此助手",

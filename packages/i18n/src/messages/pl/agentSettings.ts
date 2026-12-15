@@ -306,6 +306,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} zapisuje i wyszukuje swoje wspomnienia na twoim koncie {name}. Każdy agent używa własnego logowania. Wspomnienia zapisane przez OpenBot zostają.",
   "agentSettings.memorySource.readFailed": "Nie udało się odczytać ustawienia pamięci.",
+  "agentSettings.memorySource.platform": "Zaloguj",
+  "agentSettings.memorySource.selfHosted": "Własny hosting",
+  "agentSettings.memorySource.selfHostedValue": "Własny hosting · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "Połącz {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "Użyj własnego serwera {name} zamiast platformy {name}. OpenBot przechowuje adres serwera i klucz na tym komputerze.",
+  "agentSettings.memorySource.serverUrl": "Adres serwera",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "Klucz API",
+  "agentSettings.memorySource.apiKeyHint": "Pozostaw puste, gdy serwer nie ma uwierzytelniania.",
+  "agentSettings.memorySource.connect": "Połącz",
+  "agentSettings.memorySource.connecting": "Łączenie",
   "agentSettings.browserProfile.label": "Profil przeglądarki",
   "agentSettings.browserProfile.shared": "Wspólny",
   "agentSettings.browserProfile.agent": "Tylko ten agent",

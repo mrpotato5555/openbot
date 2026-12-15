@@ -52,6 +52,7 @@ export interface ExternalMemoryRequest {
   agentId: string;
   source: AgentMemorySource;
   servers: AgentMcpServers | null;
+  apiKey?: string | null;
   redact: (text: string) => string;
   signal?: AbortSignal | undefined;
 }
@@ -94,6 +95,72 @@ function requestCall(request: ExternalMemoryRequest): ExternalMemoryCall | OpenB
   return tools.remember(sentText(args.text.trim().slice(0, EXTERNAL_MEMORY_TEXT_LIMIT), redact), scope);
 }
 
+interface Mem0RestCall {
+  path: string;
+  body: unknown;
+}
+
+function mem0RestCall(request: ExternalMemoryRequest): Mem0RestCall | OpenBotToolResponse {
+  const { params, agentId, redact } = request;
+  const scope = agentMemoryAppAccountId(agentId);
+  if (params.tool === "search_memories") {
+    const parsed = searchMemoriesArguments.safeParse(params.arguments);
+    if (!parsed.success) return openBotToolFailure(sourceText("error.backend.memorySearchQuery"));
+    return {
+      path: "/search",
+      body: { query: sentText(parsed.data.query, redact), user_id: scope, limit: parsed.data.limit ?? 5 },
+    };
+  }
+  const args = params.arguments;
+  if (!isRecord(args) || !isString(args.text) || !args.text.trim())
+    return openBotToolFailure(sourceText("error.backend.memoryTextRequired"));
+  if (args.memoryId !== undefined)
+    return openBotToolFailure(
+      `Your memory is in ${AGENT_MEMORY_APP_NAMES.mem0}, so a memoryId does not work here. Save the corrected fact without memoryId.`,
+    );
+  return {
+    path: "/memories",
+    body: {
+      messages: [{ role: "user", content: sentText(args.text.trim().slice(0, EXTERNAL_MEMORY_TEXT_LIMIT), redact) }],
+      user_id: scope,
+    },
+  };
+}
+
+const runMem0Rest = Effect.fnUntraced(function* (request: ExternalMemoryRequest, call: Mem0RestCall) {
+  const { params, source, apiKey, redact, signal } = request;
+  const name = AGENT_MEMORY_APP_NAMES[source.app];
+  const base = source.selfHosted?.url.replace(/\/+$/u, "") ?? "";
+  const outcome = yield* Effect.tryPromise({
+    try: (abort) =>
+      fetch(`${base}${call.path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(apiKey ? { "X-API-Key": apiKey } : {}),
+        },
+        body: JSON.stringify(call.body),
+        signal: signal ?? abort,
+      }),
+    catch: (cause) => cause,
+  }).pipe(Effect.result);
+  if (Result.isFailure(outcome))
+    return openBotToolFailure(redact(redactSecrets(profileToolErrorMessage(outcome.failure))));
+  const response = outcome.success;
+  const text = yield* Effect.tryPromise({
+    try: () => response.text(),
+    catch: (cause) => cause,
+  }).pipe(Effect.orElseSucceed(() => ""));
+  if (!response.ok)
+    return openBotToolFailure(
+      redact(redactSecrets(`${response.status} ${text}`.trim().slice(0, EXTERNAL_MEMORY_RESULT_LIMIT))),
+    );
+  const answer = text.slice(0, EXTERNAL_MEMORY_RESULT_LIMIT);
+  return params.tool === "remember"
+    ? openBotToolResult({ status: "saved", savedIn: name, result: answer })
+    : openBotToolResult({ source: name, results: answer });
+});
+
 export const handleExternalMemoryTool = Effect.fn("ExternalMemory.handleTool")(function* (
   request: ExternalMemoryRequest,
 ) {
@@ -103,6 +170,11 @@ export const handleExternalMemoryTool = Effect.fn("ExternalMemory.handleTool")(f
     return openBotToolFailure(
       `Your memory is in ${name}. Only openbot.remember and openbot.search_memories work with it; manage single ${name} memories in ${name}.`,
     );
+  if (source.selfHosted?.kind === "rest") {
+    const call = mem0RestCall(request);
+    if ("contentItems" in call) return call;
+    return yield* runMem0Rest(request, call);
+  }
   const config = servers?.list().find((candidate) => candidate.id === source.mcpServerId);
   const signedIn = servers?.signIns().some((state) => state.mcpServerId === source.mcpServerId && state.signedIn);
   if (!servers || !config?.enabled || !signedIn)

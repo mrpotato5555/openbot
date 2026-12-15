@@ -269,6 +269,18 @@ export const messages = defineMessages("agentSettings", {
   "agentSettings.memorySource.signInDescription":
     "{agent} saves and finds its memories in your {name} account. Each agent uses its own sign-in. Memories that OpenBot saved stay.",
   "agentSettings.memorySource.readFailed": "Could not read the memory setting.",
+  "agentSettings.memorySource.platform": "Sign in",
+  "agentSettings.memorySource.selfHosted": "Self-hosted",
+  "agentSettings.memorySource.selfHostedValue": "Self-hosted · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "Connect {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "Use your own {name} server instead of the {name} platform. OpenBot keeps the server address and the key on this computer.",
+  "agentSettings.memorySource.serverUrl": "Server URL",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "API key",
+  "agentSettings.memorySource.apiKeyHint": "Leave empty when the server has no authentication.",
+  "agentSettings.memorySource.connect": "Connect",
+  "agentSettings.memorySource.connecting": "Connecting",
   "agentSettings.browserProfile.label": "Browser profile",
   "agentSettings.browserProfile.shared": "Shared",
   "agentSettings.browserProfile.agent": "Only this agent",

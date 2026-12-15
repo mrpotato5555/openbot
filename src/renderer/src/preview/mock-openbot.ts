@@ -72,6 +72,7 @@ import {
   agentExclusionCoverage,
   agentExternalMemory,
   agentFolderCoverage,
+  agentMemoryAppServerId,
   agentMemoryChoice,
   agentMemoryEnabled,
   agentNewChatAllowed,
@@ -2590,19 +2591,28 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         const source = agentExternalMemory(agent);
         return {
           memory: agentMemoryChoice(agent),
-          account: source
-            ? { mcpServerId: source.mcpServerId, name: AGENT_MEMORY_APP_NAMES[source.app], signedIn: true }
-            : null,
+          account:
+            source && !source.selfHosted
+              ? { mcpServerId: source.mcpServerId, name: AGENT_MEMORY_APP_NAMES[source.app], signedIn: true }
+              : null,
+          selfHosted: source?.selfHosted ? { ...source.selfHosted, hasKey: true } : null,
         };
       },
       updateAgentMemorySource: async (input) => {
         await api.agent.updateAgent({
           agentId: input.agentId,
           memory: input.memory !== "off",
-          memorySource:
-            isAgentMemoryApp(input.memory) && input.mcpServerId
-              ? { app: input.memory, mcpServerId: input.mcpServerId }
-              : null,
+          memorySource: isAgentMemoryApp(input.memory)
+            ? input.selfHosted
+              ? {
+                  app: input.memory,
+                  mcpServerId: agentMemoryAppServerId(input.memory, input.agentId),
+                  selfHosted: { url: input.selfHosted.url, kind: input.memory === "hindsight" ? "mcp" : "rest" },
+                }
+              : input.mcpServerId
+                ? { app: input.memory, mcpServerId: input.mcpServerId }
+                : null
+            : null,
         });
         return api.agent.getAgentMemorySource(input.agentId);
       },

@@ -278,6 +278,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} guarda y busca sus recuerdos en tu cuenta de {name}. Cada agente usa su propio inicio de sesión. Los recuerdos que guardó OpenBot se mantienen.",
   "agentSettings.memorySource.readFailed": "No se pudo leer el ajuste de memoria.",
+  "agentSettings.memorySource.platform": "Iniciar sesión",
+  "agentSettings.memorySource.selfHosted": "Autoalojado",
+  "agentSettings.memorySource.selfHostedValue": "Autoalojado · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "Conectar {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "Usa tu propio servidor {name} en lugar de la plataforma {name}. OpenBot guarda la dirección del servidor y la clave en este ordenador.",
+  "agentSettings.memorySource.serverUrl": "URL del servidor",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "Clave de API",
+  "agentSettings.memorySource.apiKeyHint": "Déjala vacía si el servidor no tiene autenticación.",
+  "agentSettings.memorySource.connect": "Conectar",
+  "agentSettings.memorySource.connecting": "Conectando",
   "agentSettings.browserProfile.label": "Perfil del navegador",
   "agentSettings.browserProfile.shared": "Compartido",
   "agentSettings.browserProfile.agent": "Solo este agente",

@@ -266,6 +266,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} bewaart en vindt zijn herinneringen in je {name}-account. Elke agent gebruikt een eigen login. Herinneringen die OpenBot bewaarde, blijven.",
   "agentSettings.memorySource.readFailed": "Kan de geheugeninstelling niet lezen.",
+  "agentSettings.memorySource.platform": "Inloggen",
+  "agentSettings.memorySource.selfHosted": "Zelf gehost",
+  "agentSettings.memorySource.selfHostedValue": "Zelf gehost · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "{name} verbinden",
+  "agentSettings.memorySource.selfHostedDescription":
+    "Gebruik je eigen {name}-server in plaats van het {name}-platform. OpenBot bewaart het serveradres en de sleutel op deze computer.",
+  "agentSettings.memorySource.serverUrl": "Server-URL",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "API-sleutel",
+  "agentSettings.memorySource.apiKeyHint": "Laat leeg als de server geen authenticatie heeft.",
+  "agentSettings.memorySource.connect": "Verbinden",
+  "agentSettings.memorySource.connecting": "Verbinden",
   "agentSettings.browserProfile.label": "Browserprofiel",
   "agentSettings.browserProfile.shared": "Gedeeld",
   "agentSettings.browserProfile.agent": "Alleen deze agent",

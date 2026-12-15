@@ -272,6 +272,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} שומר ומוצא את הזיכרונות שלו בחשבון {name} שלך. כל סוכן משתמש בהתחברות משלו. הזיכרונות ש-OpenBot שמר נשארים.",
   "agentSettings.memorySource.readFailed": "לא ניתן לקרוא את הגדרת הזיכרון.",
+  "agentSettings.memorySource.platform": "התחברות",
+  "agentSettings.memorySource.selfHosted": "אירוח עצמי",
+  "agentSettings.memorySource.selfHostedValue": "אירוח עצמי · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "חיבור {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "השתמש בשרת {name} שלך במקום בפלטפורמת {name}. OpenBot שומר את כתובת השרת ואת המפתח במחשב הזה.",
+  "agentSettings.memorySource.serverUrl": "כתובת השרת",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "מפתח API",
+  "agentSettings.memorySource.apiKeyHint": "השאר ריק כשהשרת אינו דורש אימות.",
+  "agentSettings.memorySource.connect": "חיבור",
+  "agentSettings.memorySource.connecting": "מתחבר",
   "agentSettings.browserProfile.label": "פרופיל דפדפן",
   "agentSettings.browserProfile.shared": "משותף",
   "agentSettings.browserProfile.agent": "רק הסוכן הזה",

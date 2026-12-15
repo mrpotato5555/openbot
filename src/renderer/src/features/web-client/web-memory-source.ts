@@ -1,10 +1,17 @@
-import { type AgentEvent, agentMemoryAppConfig, type TeamRealtimeEvent } from "@openbot/contracts/ipc";
+import {
+  type AgentEvent,
+  agentMemoryAppConfig,
+  isAgentMemoryApp,
+  type TeamRealtimeEvent,
+} from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { runTeamEffect } from "@openbot/team-client";
 import {
+  readAgentMemorySelfHosted,
   readAgentMemorySource,
   saveMcpServer,
   type TeamAdminRequestError,
+  updateAgentMemorySelfHosted,
   updateAgentMemorySource,
 } from "@openbot/team-client/team-admin-requests";
 import type { TeamApiRequest } from "@openbot/team-client/team-api-requests";
@@ -32,8 +39,23 @@ export function webMemorySourceApi(request: () => TeamApiRequest, onHostEvent?: 
     );
   });
   return {
-    read: (agentId) => run(readAgentMemorySource(request(), agentId)),
-    update: (input) => run(updateAgentMemorySource(request(), input)),
+    read: async (agentId) => {
+      const base = await run(readAgentMemorySource(request(), agentId));
+      if (base.account !== null || !isAgentMemoryApp(base.memory)) return base;
+      return (await run(readAgentMemorySelfHosted(request(), agentId)).catch(() => null)) ?? base;
+    },
+    update: (input) => {
+      if (input.selfHosted && isAgentMemoryApp(input.memory))
+        return run(
+          updateAgentMemorySelfHosted(request(), {
+            agentId: input.agentId,
+            app: input.memory,
+            url: input.selfHosted.url,
+            ...(input.selfHosted.apiKey === undefined ? {} : { apiKey: input.selfHosted.apiKey }),
+          }),
+        );
+      return run(updateAgentMemorySource(request(), input));
+    },
     signIn: async (app, agentId, onRelay) => {
       const config = agentMemoryAppConfig(app, agentId);
       const show = onRelay ?? (() => undefined);

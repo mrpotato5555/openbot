@@ -247,6 +247,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} จะบันทึกและค้นหาความจำในบัญชี {name} ของคุณ เอเจนต์แต่ละตัวใช้การลงชื่อเข้าใช้ของตนเอง ความจำที่ OpenBot บันทึกไว้ยังคงอยู่",
   "agentSettings.memorySource.readFailed": "อ่านการตั้งค่าความจำไม่ได้",
+  "agentSettings.memorySource.platform": "ลงชื่อเข้าใช้",
+  "agentSettings.memorySource.selfHosted": "โฮสต์เอง",
+  "agentSettings.memorySource.selfHostedValue": "โฮสต์เอง · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "เชื่อมต่อ {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "ใช้เซิร์ฟเวอร์ {name} ของคุณเองแทนแพลตฟอร์ม {name} OpenBot เก็บที่อยู่เซิร์ฟเวอร์และคีย์ไว้ในคอมพิวเตอร์นี้",
+  "agentSettings.memorySource.serverUrl": "URL ของเซิร์ฟเวอร์",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "คีย์ API",
+  "agentSettings.memorySource.apiKeyHint": "เว้นว่างไว้เมื่อเซิร์ฟเวอร์ไม่มีการยืนยันตัวตน",
+  "agentSettings.memorySource.connect": "เชื่อมต่อ",
+  "agentSettings.memorySource.connecting": "กำลังเชื่อมต่อ",
   "agentSettings.browserProfile.label": "โปรไฟล์เบราว์เซอร์",
   "agentSettings.browserProfile.shared": "แชร์",
   "agentSettings.browserProfile.agent": "เฉพาะเอเจนต์นี้",

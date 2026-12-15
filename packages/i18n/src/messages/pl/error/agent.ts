@@ -236,4 +236,6 @@ export const messages = {
   "error.agent.retryUnavailable": "Tej tury nie można teraz ponowić.",
   "error.agent.retryModelUnavailable": "Ten model nie jest teraz dostępny dla tego agenta.",
   "error.agent.memorySourceAccount": "Najpierw zaloguj się do aplikacji pamięci dla tego agenta.",
+  "error.agent.memorySourceKey": "Serwer pamięci odrzucił klucz API. Sprawdź klucz i spróbuj ponownie.",
+  "error.agent.memorySourceUnreachable": "Serwer pamięci nie odpowiedział. Sprawdź adres i czy serwer działa.",
 } as const satisfies PartialTranslation<typeof source>;

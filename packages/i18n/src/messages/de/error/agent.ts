@@ -263,4 +263,8 @@ export const messages = {
   "error.agent.retryUnavailable": "Dieser Durchgang kann jetzt nicht wiederholt werden.",
   "error.agent.retryModelUnavailable": "Dieses Modell ist für diesen Agenten gerade nicht verfügbar.",
   "error.agent.memorySourceAccount": "Melde dich zuerst für diesen Agenten bei der Gedächtnis-App an.",
+  "error.agent.memorySourceKey":
+    "Der Speicherserver hat den API-Schlüssel abgelehnt. Prüfe den Schlüssel und versuche es erneut.",
+  "error.agent.memorySourceUnreachable":
+    "Der Speicherserver hat nicht geantwortet. Prüfe die Serveradresse und ob der Server läuft.",
 } as const satisfies PartialTranslation<typeof source>;

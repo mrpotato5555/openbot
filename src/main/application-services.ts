@@ -31,6 +31,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   agentBrowserProfile,
+  agentMemorySecretName,
   agentOpenBotMemoryActive,
   type ChannelCommand,
   DEFAULT_APP_LANGUAGE,
@@ -173,7 +174,11 @@ import { type AgentDefaultsSettingsService, createAgentDefaultsSettings } from "
 import { agentDisplayEnvironment, hasSeparateAgentDisplay } from "./agent-display";
 import { AgentDockFailed, AgentDockWindowController, toAgentDockFailed } from "./agent-dock-window";
 import { type AgentFolders, createAgentFolders } from "./agent-folders";
-import { type AgentHostSettingsService, createAgentHostSettings } from "./agent-host-settings";
+import {
+  AgentHostSettingsFailure,
+  type AgentHostSettingsService,
+  createAgentHostSettings,
+} from "./agent-host-settings";
 import { compactScreenshot, fitImageForAgent } from "./agent-image-fit";
 import { AgentImportService } from "./agent-import-service";
 import { AgentInitializationGate } from "./agent-initialization";
@@ -2758,6 +2763,7 @@ export async function createApplicationServices({
       return passwordManagers.list().some((status) => status.manager === manager && status.state === "connected");
     },
     mcpAgentAccess: (mcpServerId, agentId) => mcpAccessStore.allowsAgent(mcpServerId, agentId),
+    memoryApiKey: (agentId) => providerCredentials.secret(agentMemorySecretName(agentId)),
     hiddenModels: (provider) => modelVisibility.hiddenIn(provider),
     sendsVoiceAudio: (provider) => voiceAudioPreference.get().providers.includes(provider),
     prepareMcpTest: (config) =>
@@ -4054,6 +4060,13 @@ export async function createApplicationServices({
     busyMessageMode,
     agentDefaults,
     mcpAccess,
+    memorySecrets: {
+      get: (agentId) => providerCredentials.secret(agentMemorySecretName(agentId)),
+      set: (agentId, apiKey) =>
+        providerCredentials
+          .setSecrets([[agentMemorySecretName(agentId), apiKey]])
+          .pipe(Effect.mapError((cause) => new AgentHostSettingsFailure({ cause }))),
+    },
     voiceAudio,
   });
   const remoteDesktopRuntimeCredentials = { username: "openbot", password: randomBytes(32).toString("base64url") };
