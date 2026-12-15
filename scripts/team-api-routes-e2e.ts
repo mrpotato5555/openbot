@@ -176,6 +176,8 @@ import {
 import {
   AGENT_MEMORY_SOURCE_CAPABILITY,
   AGENT_MEMORY_SOURCE_ROUTES,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-memory-source-v1";
 import {
   AGENT_MODEL_INPUTS_CAPABILITY,
@@ -3955,6 +3957,14 @@ try {
               if (index >= 0) memorySourceMcpServers.splice(index, 1);
               return memorySourceMcpServers;
             }),
+          saveMcpServer: ({ config }) =>
+            Effect.sync(() => {
+              record("saveMcpServer", config);
+              const index = memorySourceMcpServers.findIndex((item) => item.id === config.id);
+              if (index >= 0) memorySourceMcpServers[index] = config;
+              else memorySourceMcpServers.push(config);
+              return memorySourceMcpServers;
+            }),
           updateAgent: (input) =>
             Effect.sync(() => {
               record("updateAgent", input);
@@ -3981,9 +3991,14 @@ try {
               return target;
             }),
           listModels: () => FAST_MODE_MODELS,
+          testMcpServer: () => Effect.succeed({ toolCount: 1, error: null }),
         },
         busyMessageMode: { get: () => ({ mode: "queue" }) },
         agentDefaults: { get: () => DEFAULT_AGENT_DEFAULTS },
+        memorySecrets: {
+          get: () => null,
+          set: () => Effect.void,
+        },
         voiceAudio,
         mcpAccess: {
           revision: () => 0,
@@ -9044,6 +9059,49 @@ try {
           { agentId: "agent-ada", memory: true, memorySource: { app: "hindsight", mcpServerId: hindsightId } },
         ]),
       [summary(adminHindsight), summary(readHindsight), callsOf("mcpAccessSet").at(-1)],
+    );
+    const selfHostedV10 = {
+      capabilities: [...sourceCapabilities, AGENT_MEMORY_SOURCE_SELF_HOSTED_CAPABILITY],
+      protocol: TEAM_PROTOCOL_V10,
+    };
+    const selfHostedWithoutCapability = await call("POST", AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.settings, {
+      token: adaToken,
+      json: { agentId: "agent-ada" },
+      ...v10,
+    });
+    const selfHostedUpdate = await call("POST", AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.update, {
+      token: adaToken,
+      json: { agentId: "agent-ada", app: "hindsight", url: "http://127.0.0.1:9999", apiKey: "test-key" },
+      ...selfHostedV10,
+    });
+    const selfHostedRead = await call("POST", AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.settings, {
+      token: adaToken,
+      json: { agentId: "agent-ada" },
+      ...selfHostedV10,
+    });
+    const selfHostedSettings = {
+      memory: "hindsight",
+      account: null,
+      selfHosted: { url: "http://127.0.0.1:9999/mcp/", kind: "mcp", hasKey: true },
+    };
+    check(
+      "an admin connects a self-hosted Hindsight server with a key, and the settings read back",
+      errorIs(selfHostedWithoutCapability, 400, sourceText("error.team.agentSettingsUnsupported")) &&
+        selfHostedUpdate.status === 200 &&
+        isDeepStrictEqual(selfHostedUpdate.body, selfHostedSettings) &&
+        isDeepStrictEqual(selfHostedRead.body, selfHostedSettings) &&
+        isDeepStrictEqual(callsOf("updateAgent").at(-1), [
+          {
+            agentId: "agent-ada",
+            memory: true,
+            memorySource: {
+              app: "hindsight",
+              mcpServerId: hindsightId,
+              selfHosted: { url: "http://127.0.0.1:9999/mcp/", kind: "mcp" },
+            },
+          },
+        ]),
+      [summary(selfHostedWithoutCapability), summary(selfHostedUpdate), summary(selfHostedRead)],
     );
     const adminOff = await call("POST", AGENT_MEMORY_SOURCE_ROUTES.update, {
       token: adaToken,

@@ -1,3 +1,4 @@
+import { INPUT_LIMITS } from "./input-limits";
 import { isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import type { McpServerConfig } from "./ipc-mcp-servers";
 import { mcpAccountFragment, mcpAccountUrl, withoutMcpAccountFragment } from "./mcp-accounts";
@@ -19,9 +20,26 @@ export const AGENT_MEMORY_APP_NAMES: Readonly<Record<AgentMemoryApp, string>> = 
   mem0: "Mem0",
 };
 
+export type AgentMemorySelfHostedKind = "mcp" | "rest";
+
+export type AgentMemorySelfHosted = {
+  url: string;
+  kind: AgentMemorySelfHostedKind;
+};
+
+export type AgentMemorySelfHostedInput = {
+  url: string;
+  apiKey?: string;
+};
+
+export type AgentMemorySelfHostedSettings = AgentMemorySelfHosted & {
+  hasKey: boolean;
+};
+
 export type AgentMemorySource = {
   app: AgentMemoryApp;
   mcpServerId: string;
+  selfHosted?: AgentMemorySelfHosted;
 };
 
 export interface AgentMemorySourceAccount {
@@ -33,12 +51,14 @@ export interface AgentMemorySourceAccount {
 export interface AgentMemorySourceSettings {
   memory: AgentMemoryChoice;
   account: AgentMemorySourceAccount | null;
+  selfHosted: AgentMemorySelfHostedSettings | null;
 }
 
 export interface UpdateAgentMemorySourceInput {
   agentId: string;
   memory: AgentMemoryChoice;
   mcpServerId?: string;
+  selfHosted?: AgentMemorySelfHostedInput;
 }
 
 const ACCOUNT_NAME_LIMIT = 200;
@@ -54,9 +74,36 @@ export function isAgentMemoryChoice(value: unknown): value is AgentMemoryChoice 
 export function isAgentMemorySource(value: unknown): value is AgentMemorySource {
   return (
     isDynamicRecord(value) &&
-    Object.keys(value).every((key) => key === "app" || key === "mcpServerId") &&
+    Object.keys(value).every((key) => key === "app" || key === "mcpServerId" || key === "selfHosted") &&
     isAgentMemoryApp(value.app) &&
-    isIdentifier(value.mcpServerId)
+    isIdentifier(value.mcpServerId) &&
+    (value.selfHosted === undefined || isAgentMemorySelfHosted(value.selfHosted))
+  );
+}
+
+function isHttpAddress(value: unknown): value is string {
+  if (!isBoundedString(value, INPUT_LIMITS.mcpUrl) || value.length === 0) return false;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isAgentMemorySelfHosted(value: unknown): value is AgentMemorySelfHosted {
+  return isDynamicRecord(value) && isHttpAddress(value.url) && isOneOf(["mcp", "rest"] as const, value.kind);
+}
+
+function isAgentMemorySelfHostedSettings(value: unknown): value is AgentMemorySelfHostedSettings {
+  return isDynamicRecord(value) && isBoolean(value.hasKey) && isAgentMemorySelfHosted(value);
+}
+
+function isAgentMemorySelfHostedInput(value: unknown): value is AgentMemorySelfHostedInput {
+  return (
+    isDynamicRecord(value) &&
+    isHttpAddress(value.url) &&
+    (value.apiKey === undefined || isBoundedString(value.apiKey, INPUT_LIMITS.mcpHeaderValue))
   );
 }
 
@@ -95,7 +142,15 @@ export function agentMemoryAppAccountId(agentId: string): string {
   return `memory-${safe || "agent"}`;
 }
 
-export function agentMemoryAppConfig(app: AgentMemoryApp, agentId: string): McpServerConfig {
+export function agentMemorySecretName(agentId: string): `openbot:${string}` {
+  return `openbot:memory:${agentId}`;
+}
+
+export function agentMemoryAppConfig(
+  app: AgentMemoryApp,
+  agentId: string,
+  baseUrl: string = AGENT_MEMORY_APP_URLS[app],
+): McpServerConfig {
   return {
     id: agentMemoryAppServerId(app, agentId),
     name: `${AGENT_MEMORY_APP_NAMES[app]} ${agentMemoryAppAccountId(agentId)}`,
@@ -106,13 +161,26 @@ export function agentMemoryAppConfig(app: AgentMemoryApp, agentId: string): McpS
     env: [],
     envPassthrough: [],
     workingDirectory: "",
-    url: mcpAccountUrl(AGENT_MEMORY_APP_URLS[app], agentMemoryAppAccountId(agentId)),
+    url: mcpAccountUrl(baseUrl, agentMemoryAppAccountId(agentId)),
     headers: [],
   };
 }
 
-export function agentMemoryAppOwnsUrl(app: AgentMemoryApp, url: string): boolean {
-  return mcpAccountFragment(url) !== null && withoutMcpAccountFragment(url) === AGENT_MEMORY_APP_URLS[app];
+export function agentMemoryAppOwnsUrl(
+  app: AgentMemoryApp,
+  url: string,
+  baseUrl: string = AGENT_MEMORY_APP_URLS[app],
+): boolean {
+  return mcpAccountFragment(url) !== null && withoutMcpAccountFragment(url) === baseUrl;
+}
+
+export function agentMemorySelfHostedUrl(app: AgentMemoryApp, address: string): string {
+  const url = new URL(address.trim());
+  const path = url.pathname.replace(/\/+$/u, "");
+  if (app === "mem0") return `${url.origin}${path}`;
+  const match = /^(.*?)\/mcp(?:\/|$)/u.exec(path);
+  const base = match ? match[1] : path;
+  return `${url.origin}${base}/mcp/`;
 }
 
 function isAccount(value: unknown): value is AgentMemorySourceAccount {
@@ -128,15 +196,18 @@ export function decodeAgentMemorySourceSettings(value: unknown): AgentMemorySour
   if (
     !isDynamicRecord(value) ||
     !isAgentMemoryChoice(value.memory) ||
-    (value.account !== null && !isAccount(value.account))
+    (value.account !== null && !isAccount(value.account)) ||
+    (value.selfHosted !== undefined && value.selfHosted !== null && !isAgentMemorySelfHostedSettings(value.selfHosted))
   )
     throw new Error("Invalid memory source.");
+  const selfHosted = value.selfHosted ?? null;
   return {
     memory: value.memory,
     account:
       value.account === null
         ? null
         : { mcpServerId: value.account.mcpServerId, name: value.account.name, signedIn: value.account.signedIn },
+    selfHosted: selfHosted === null ? null : { url: selfHosted.url, kind: selfHosted.kind, hasKey: selfHosted.hasKey },
   };
 }
 
@@ -146,12 +217,22 @@ export function parseUpdateAgentMemorySourceInput(value: unknown): UpdateAgentMe
     !isIdentifier(value.agentId) ||
     !isAgentMemoryChoice(value.memory) ||
     (value.mcpServerId !== undefined && !isIdentifier(value.mcpServerId)) ||
-    isAgentMemoryApp(value.memory) !== (value.mcpServerId !== undefined)
+    (value.selfHosted !== undefined && !isAgentMemorySelfHostedInput(value.selfHosted)) ||
+    (value.mcpServerId !== undefined && value.selfHosted !== undefined) ||
+    isAgentMemoryApp(value.memory) !== (value.mcpServerId !== undefined || value.selfHosted !== undefined)
   )
     throw new Error("Invalid memory source.");
   return {
     agentId: value.agentId,
     memory: value.memory,
     ...(value.mcpServerId === undefined ? {} : { mcpServerId: value.mcpServerId }),
+    ...(value.selfHosted === undefined
+      ? {}
+      : {
+          selfHosted: {
+            url: value.selfHosted.url,
+            ...(value.selfHosted.apiKey === undefined ? {} : { apiKey: value.selfHosted.apiKey }),
+          },
+        }),
   };
 }

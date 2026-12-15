@@ -559,6 +559,7 @@ export interface OpenBotToolRouterHooks {
   deleteAgent(agentId: string): Effect.Effect<void, ToolOperationFailed>;
   setAvatar(agentId: string, image: AvatarImageInput | null): Effect.Effect<AgentSummary, ToolOperationFailed>;
   enabledMcpServers(agentId?: string): McpServerConfig[];
+  memoryApiKey?(agentId: string): string | null;
   computerUseMissingPermissions?(): readonly MacPermissionId[];
   emitError(code: string, error: unknown, agentId?: string): void;
   redactMcp(text: string): string;
@@ -3148,6 +3149,7 @@ export class OpenBotToolRouter {
         agentId: senderAgentId,
         source: externalMemory,
         servers: this.#mcpServers,
+        apiKey: externalMemory.selfHosted?.kind === "rest" ? (this.#hooks.memoryApiKey?.(senderAgentId) ?? null) : null,
         redact: this.#hooks.redactMcpForAgent,
         signal: request.signal,
       });

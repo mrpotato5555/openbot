@@ -233,4 +233,6 @@ export const messages = {
   "error.agent.retryUnavailable": "Bu tur şu anda yeniden denenemez.",
   "error.agent.retryModelUnavailable": "Bu model şu anda bu ajan için kullanılamıyor.",
   "error.agent.memorySourceAccount": "Önce bu ajan için bellek uygulamasında oturum açın.",
+  "error.agent.memorySourceKey": "Bellek sunucusu API anahtarını reddetti. Anahtarı kontrol et ve yeniden dene.",
+  "error.agent.memorySourceUnreachable": "Bellek sunucusu yanıt vermedi. Adresi ve sunucunun çalıştığını kontrol et.",
 } as const satisfies PartialTranslation<typeof source>;

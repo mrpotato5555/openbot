@@ -227,4 +227,6 @@ export const messages = {
   "error.agent.retryUnavailable": "אי אפשר לנסות שוב את התור הזה עכשיו.",
   "error.agent.retryModelUnavailable": "המודל הזה לא זמין עכשיו לסוכן הזה.",
   "error.agent.memorySourceAccount": "יש להתחבר קודם לאפליקציית הזיכרון עבור הסוכן הזה.",
+  "error.agent.memorySourceKey": "שרת הזיכרון דחה את מפתח API. בדוק את המפתח ונסה שוב.",
+  "error.agent.memorySourceUnreachable": "שרת הזיכרון לא הגיב. בדוק את הכתובת ואם השרת פועל.",
 } as const satisfies PartialTranslation<typeof source>;

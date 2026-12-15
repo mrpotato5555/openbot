@@ -229,4 +229,6 @@ export const messages = {
   "error.agent.retryUnavailable": "لا يمكن إعادة هذه الجولة الآن.",
   "error.agent.retryModelUnavailable": "هذا النموذج غير متاح لهذا الوكيل الآن.",
   "error.agent.memorySourceAccount": "سجّل الدخول أولًا إلى تطبيق الذاكرة لهذا الوكيل.",
+  "error.agent.memorySourceKey": "رفض خادم الذاكرة مفتاح API. تحقق من المفتاح وحاول مرة أخرى.",
+  "error.agent.memorySourceUnreachable": "لم يستجب خادم الذاكرة. تحقق من عنوان الخادم ومن أن الخادم يعمل.",
 } as const satisfies PartialTranslation<typeof source>;

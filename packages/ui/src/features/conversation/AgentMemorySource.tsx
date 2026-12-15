@@ -11,11 +11,14 @@ import {
   Brain,
   Button,
   ConfirmDialog,
+  Field,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SlidingTabs,
   Text,
   UserRound,
 } from "@openbot/ui";
@@ -50,11 +53,20 @@ export interface AgentMemorySourceApi {
 
 class SignInAbandoned extends Error {}
 
+type MemorySourceMode = "platform" | "self-hosted";
+
 interface MemorySourceState {
   data: AgentMemorySourceSettings | null;
   busy: boolean;
   error: string | null;
   signingIn: AgentMemoryApp | null;
+  mode: MemorySourceMode;
+  url: string;
+  apiKey: string;
+}
+
+function emptyDialog(): Pick<MemorySourceState, "signingIn" | "mode" | "url" | "apiKey" | "error"> {
+  return { signingIn: null, mode: "platform", url: "", apiKey: "", error: null };
 }
 
 export function AgentMemorySourceRows(props: {
@@ -64,7 +76,11 @@ export function AgentMemorySourceRows(props: {
   api: AgentMemorySourceApi;
 }) {
   const { t, errorMessage } = useText();
-  const [state, setState] = createStore<MemorySourceState>({ data: null, busy: false, error: null, signingIn: null });
+  const [state, setState] = createStore<MemorySourceState>({
+    data: null,
+    busy: false,
+    ...emptyDialog(),
+  });
   const [relay, setRelay] = createSignal<AgentMemorySourceRelay | null>(null);
   let generation = 0;
   let request = 0;
@@ -86,7 +102,7 @@ export function AgentMemorySourceRows(props: {
     ([agentId, api]) => {
       const current = ++generation;
       stopRelay();
-      setState(() => ({ data: null, busy: false, error: null, signingIn: null }));
+      setState(() => ({ data: null, busy: false, ...emptyDialog() }));
       const read = async () => {
         const latest = ++request;
         try {
@@ -152,6 +168,9 @@ export function AgentMemorySourceRows(props: {
     if (isAgentMemoryApp(next)) {
       setState((s) => {
         s.signingIn = next;
+        s.mode = "platform";
+        s.url = "";
+        s.apiKey = "";
         s.error = null;
       });
       return;
@@ -179,25 +198,51 @@ export function AgentMemorySourceRows(props: {
         s.signingIn = null;
       });
   }
+  async function connectSelfHosted() {
+    const app = state.signingIn;
+    const url = state.url.trim();
+    if (!app || !url || state.busy) return;
+    const apiKey = state.apiKey.trim();
+    const saved = await save(async (api, agentId) =>
+      api.update({ agentId, memory: app, selfHosted: { url, ...(apiKey ? { apiKey } : {}) } }),
+    );
+    if (saved)
+      setState((s) => {
+        s.signingIn = null;
+      });
+  }
   function cancelSignIn() {
     const app = state.signingIn;
     const relayed = waiting !== null;
     stopRelay();
     signInAttempt++;
-    if (app && state.busy && !relayed) props.api.cancelSignIn?.(app, props.agentId);
+    if (app && state.busy && !relayed && state.mode === "platform") props.api.cancelSignIn?.(app, props.agentId);
     setState((s) => {
       s.signingIn = null;
+      s.mode = "platform";
+      s.url = "";
+      s.apiKey = "";
       s.error = null;
     });
   }
   const signInName = () => AGENT_MEMORY_APP_NAMES[state.signingIn ?? "hindsight"];
   const signInDescription = () => {
+    if (state.mode === "self-hosted")
+      return t("agentSettings.memorySource.selfHostedDescription", { name: signInName() });
     const waitingPage = relay()?.page;
     return waitingPage
       ? t(relayDescriptionKey(waitingPage), { page: waitingPage.authorizeHost, host: props.hostName ?? "" })
       : t("agentSettings.memorySource.signInDescription", { name: signInName(), agent: props.agentName });
   };
+  const selfHostedAddress = () => {
+    try {
+      return new URL(state.data?.selfHosted?.url ?? "").host;
+    } catch {
+      return state.data?.selfHosted?.url ?? "";
+    }
+  };
   const account = () => state.data?.account ?? null;
+  const selfHosted = () => state.data?.selfHosted ?? null;
   const app = () => {
     const memory = state.data?.memory;
     return memory && isAgentMemoryApp(memory) ? memory : null;
@@ -233,11 +278,18 @@ export function AgentMemorySourceRows(props: {
             icon={<UserRound aria-hidden="true" />}
             label={t("agentSettings.memorySource.account", { name: AGENT_MEMORY_APP_NAMES[current()] })}
             value={
-              account()?.signedIn ? t("agentSettings.memorySource.signedIn") : t("agentSettings.memorySource.signIn")
+              selfHosted()
+                ? t("agentSettings.memorySource.selfHostedValue", { host: selfHostedAddress() })
+                : account()?.signedIn
+                  ? t("agentSettings.memorySource.signedIn")
+                  : t("agentSettings.memorySource.signIn")
             }
             onClick={() =>
               setState((s) => {
                 s.signingIn = current();
+                s.mode = selfHosted() ? "self-hosted" : "platform";
+                s.url = selfHosted()?.url ?? "";
+                s.apiKey = "";
                 s.error = null;
               })
             }
@@ -266,27 +318,91 @@ export function AgentMemorySourceRows(props: {
       <ConfirmDialog
         open={state.signingIn !== null}
         tone="default"
-        title={t("agentSettings.memorySource.signInTitle", { name: signInName(), agent: props.agentName })}
+        title={
+          state.mode === "self-hosted"
+            ? t("agentSettings.memorySource.selfHostedTitle", { name: signInName() })
+            : t("agentSettings.memorySource.signInTitle", { name: signInName(), agent: props.agentName })
+        }
         description={signInDescription()}
-        confirmLabel={t("agentSettings.memorySource.signIn")}
-        pendingLabel={t("agentSettings.memorySource.signingIn")}
+        confirmLabel={
+          state.mode === "self-hosted"
+            ? t("agentSettings.memorySource.connect")
+            : t("agentSettings.memorySource.signIn")
+        }
+        pendingLabel={
+          state.mode === "self-hosted"
+            ? t("agentSettings.memorySource.connecting")
+            : t("agentSettings.memorySource.signingIn")
+        }
         dismissWhilePending
         error={state.signingIn !== null ? (state.error ?? undefined) : undefined}
         onCancel={cancelSignIn}
-        onConfirm={signIn}
+        onConfirm={() => (state.mode === "self-hosted" ? void connectSelfHosted() : void signIn())}
       >
-        <Show when={relay()} keyed>
-          {(waitingRelay) => (
-            <>
-              <McpSignInRelayControls
-                page={waitingRelay.page}
-                onOpen={waitingRelay.open}
-                onPaste={waitingRelay.paste}
-              />
-              <Show when={props.hostName}>{(hostName) => <McpSignInPageNote hostName={hostName()} />}</Show>
-            </>
-          )}
-        </Show>
+        <SlidingTabs.Root
+          value={state.mode}
+          onChange={(value) => {
+            if (value !== "platform" && value !== "self-hosted") return;
+            setState((s) => {
+              s.mode = value;
+              s.error = null;
+            });
+          }}
+        >
+          <SlidingTabs.List aria-label={t("agentSettings.memorySource.title")}>
+            <SlidingTabs.Trigger value="platform">{t("agentSettings.memorySource.platform")}</SlidingTabs.Trigger>
+            <SlidingTabs.Trigger value="self-hosted">{t("agentSettings.memorySource.selfHosted")}</SlidingTabs.Trigger>
+          </SlidingTabs.List>
+          <SlidingTabs.ContentSlot>
+            <SlidingTabs.Content value="platform">
+              <Show when={relay()} keyed>
+                {(waitingRelay) => (
+                  <>
+                    <McpSignInRelayControls
+                      page={waitingRelay.page}
+                      onOpen={waitingRelay.open}
+                      onPaste={waitingRelay.paste}
+                    />
+                    <Show when={props.hostName}>{(hostName) => <McpSignInPageNote hostName={hostName()} />}</Show>
+                  </>
+                )}
+              </Show>
+            </SlidingTabs.Content>
+            <SlidingTabs.Content value="self-hosted">
+              <Field label={t("agentSettings.memorySource.serverUrl")}>
+                <Input
+                  value={state.url}
+                  placeholder={t("agentSettings.memorySource.serverUrlPlaceholder")}
+                  disabled={state.busy}
+                  autocomplete="off"
+                  spellcheck={false}
+                  onValueChange={(value) =>
+                    setState((s) => {
+                      s.url = value;
+                    })
+                  }
+                />
+              </Field>
+              <Field
+                label={t("agentSettings.memorySource.apiKey")}
+                description={t("agentSettings.memorySource.apiKeyHint")}
+              >
+                <Input
+                  type="password"
+                  value={state.apiKey}
+                  disabled={state.busy}
+                  autocomplete="off"
+                  spellcheck={false}
+                  onValueChange={(value) =>
+                    setState((s) => {
+                      s.apiKey = value;
+                    })
+                  }
+                />
+              </Field>
+            </SlidingTabs.Content>
+          </SlidingTabs.ContentSlot>
+        </SlidingTabs.Root>
       </ConfirmDialog>
     </>
   );

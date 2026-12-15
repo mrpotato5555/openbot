@@ -325,6 +325,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "يحفظ {agent} ذكرياته ويجدها في حساب {name} الخاص بك. يستخدم كل وكيل تسجيل دخول خاصًا به. تبقى الذكريات التي حفظها OpenBot.",
   "agentSettings.memorySource.readFailed": "تعذّرت قراءة إعداد الذاكرة.",
+  "agentSettings.memorySource.platform": "تسجيل الدخول",
+  "agentSettings.memorySource.selfHosted": "استضافة ذاتية",
+  "agentSettings.memorySource.selfHostedValue": "استضافة ذاتية · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "توصيل {name}",
+  "agentSettings.memorySource.selfHostedDescription":
+    "استخدم خادم {name} الخاص بك بدل منصة {name}. يحفظ OpenBot عنوان الخادم والمفتاح على هذا الكمبيوتر.",
+  "agentSettings.memorySource.serverUrl": "عنوان الخادم",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "مفتاح API",
+  "agentSettings.memorySource.apiKeyHint": "اتركه فارغاً عندما لا يتطلب الخادم مصادقة.",
+  "agentSettings.memorySource.connect": "توصيل",
+  "agentSettings.memorySource.connecting": "جارٍ التوصيل",
   "agentSettings.browserProfile.label": "ملف تعريف المتصفح",
   "agentSettings.browserProfile.shared": "مشترك",
   "agentSettings.browserProfile.agent": "هذا الوكيل فقط",

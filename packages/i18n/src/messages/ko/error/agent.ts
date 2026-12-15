@@ -242,4 +242,6 @@ export const messages = {
   "error.agent.retryUnavailable": "지금은 이 턴을 다시 시도할 수 없습니다.",
   "error.agent.retryModelUnavailable": "지금은 이 에이전트에서 이 모델을 사용할 수 없습니다.",
   "error.agent.memorySourceAccount": "먼저 이 에이전트의 메모리 앱에 로그인하세요.",
+  "error.agent.memorySourceKey": "메모리 서버가 API 키를 거부했다. 키를 확인하고 다시 시도한다.",
+  "error.agent.memorySourceUnreachable": "메모리 서버가 응답하지 않았다. 주소와 서버 실행 여부를 확인한다.",
 } as const satisfies PartialTranslation<typeof source>;

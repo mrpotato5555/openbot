@@ -20,6 +20,7 @@ import {
   type AgentFolderChange,
   type AgentFolderInput,
   type AgentFolderList,
+  type AgentMemoryApp,
   type AgentMemorySourceSettings,
   type AgentModelId,
   type AgentNotificationLevelsSnapshot,
@@ -355,7 +356,10 @@ import { AGENT_FOLDERS_ROUTES } from "@openbot/contracts/team-protocol/agent-fol
 import { AGENT_HIDDEN_ROUTES } from "@openbot/contracts/team-protocol/agent-hidden-v1";
 import { AGENT_INSTALL_ROUTES } from "@openbot/contracts/team-protocol/agent-install-v1";
 import { AGENT_MEMORY_LIMIT_ROUTES } from "@openbot/contracts/team-protocol/agent-memory-limit-v1";
-import { AGENT_MEMORY_SOURCE_ROUTES } from "@openbot/contracts/team-protocol/agent-memory-source-v1";
+import {
+  AGENT_MEMORY_SOURCE_ROUTES,
+  AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-memory-source-v1";
 import { AGENT_NOTIFICATION_LEVELS_ROUTES } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import { AGENT_PUBLISH_IMAGE_BYTES, AGENT_PUBLISH_ROUTES } from "@openbot/contracts/team-protocol/agent-publish-v1";
 import { AGENT_SESSION_SETTINGS_ROUTES } from "@openbot/contracts/team-protocol/agent-session-settings-v1";
@@ -2300,7 +2304,40 @@ export function updateAgentMemorySource(
   input: UpdateAgentMemorySourceInput,
 ): Effect.Effect<AgentMemorySourceSettings, TeamAdminRequestError> {
   return adminCall(() =>
-    request("POST", AGENT_MEMORY_SOURCE_ROUTES.update, decodeAgentMemorySourceSettings, { ...input }),
+    request("POST", AGENT_MEMORY_SOURCE_ROUTES.update, decodeAgentMemorySourceSettings, {
+      agentId: input.agentId,
+      memory: input.memory,
+      ...(input.mcpServerId === undefined ? {} : { mcpServerId: input.mcpServerId }),
+      ...(input.selfHosted === undefined
+        ? {}
+        : {
+            selfHosted: {
+              url: input.selfHosted.url,
+              ...(input.selfHosted.apiKey === undefined ? {} : { apiKey: input.selfHosted.apiKey }),
+            },
+          }),
+    }),
+  );
+}
+export function readAgentMemorySelfHosted(
+  request: TeamApiRequest,
+  agentId: string,
+): Effect.Effect<AgentMemorySourceSettings, TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.settings, decodeAgentMemorySourceSettings, { agentId }),
+  );
+}
+export function updateAgentMemorySelfHosted(
+  request: TeamApiRequest,
+  input: { agentId: string; app: AgentMemoryApp; url: string; apiKey?: string },
+): Effect.Effect<AgentMemorySourceSettings, TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.update, decodeAgentMemorySourceSettings, {
+      agentId: input.agentId,
+      app: input.app,
+      url: input.url,
+      ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
+    }),
   );
 }
 

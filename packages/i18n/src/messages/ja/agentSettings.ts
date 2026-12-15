@@ -269,6 +269,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} は {name} アカウントにメモリーを保存し、そこから検索します。エージェントごとに個別にサインインします。OpenBot が保存したメモリーは残ります。",
   "agentSettings.memorySource.readFailed": "メモリー設定を読み込めませんでした。",
+  "agentSettings.memorySource.platform": "サインイン",
+  "agentSettings.memorySource.selfHosted": "セルフホスト",
+  "agentSettings.memorySource.selfHostedValue": "セルフホスト · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "{name} に接続",
+  "agentSettings.memorySource.selfHostedDescription":
+    "{name} プラットフォームの代わりに自分の {name} サーバーを使う。OpenBot はサーバーのアドレスとキーをこのコンピューターに保存する。",
+  "agentSettings.memorySource.serverUrl": "サーバーの URL",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "API キー",
+  "agentSettings.memorySource.apiKeyHint": "サーバーに認証がないときは空のままにする。",
+  "agentSettings.memorySource.connect": "接続",
+  "agentSettings.memorySource.connecting": "接続中",
   "agentSettings.browserProfile.label": "ブラウザープロファイル",
   "agentSettings.browserProfile.shared": "共有",
   "agentSettings.browserProfile.agent": "このエージェントのみ",

@@ -249,4 +249,7 @@ export const messages = {
   "error.agent.retryUnavailable": "このターンは今は再試行できません。",
   "error.agent.retryModelUnavailable": "このモデルは今このエージェントで使用できません。",
   "error.agent.memorySourceAccount": "先にこのエージェントでメモリーアプリにサインインしてください。",
+  "error.agent.memorySourceKey": "メモリサーバーが API キーを拒否した。キーを確認して再試行する。",
+  "error.agent.memorySourceUnreachable":
+    "メモリサーバーが応答しなかった。アドレスとサーバーが動作しているかを確認する。",
 } as const satisfies PartialTranslation<typeof source>;

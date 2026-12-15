@@ -142,12 +142,14 @@ export function AgentMemorySourceField(props: AgentHostFieldsProps) {
         <SettingsGroupRow>
           <SettingsRow
             value={
-              settings.account?.signedIn
-                ? t("mobile.agent.memorySource.signedIn")
-                : t("mobile.agent.memorySource.signIn")
+              settings.selfHosted
+                ? settings.selfHosted.url
+                : settings.account?.signedIn
+                  ? t("mobile.agent.memorySource.signedIn")
+                  : t("mobile.agent.memorySource.signIn")
             }
-            disabled={busy || !canRelay}
-            onPress={canRelay ? () => confirmSignIn(currentApp) : undefined}
+            disabled={busy || !canRelay || settings.selfHosted !== null}
+            onPress={canRelay && !settings.selfHosted ? () => confirmSignIn(currentApp) : undefined}
           >
             <Typography.Paragraph>
               {t("mobile.agent.memorySource.account", { name: AGENT_MEMORY_APP_NAMES[currentApp] })}

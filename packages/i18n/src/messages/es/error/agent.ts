@@ -245,4 +245,8 @@ export const messages = {
   "error.agent.retryUnavailable": "Este turno no se puede reintentar ahora.",
   "error.agent.retryModelUnavailable": "Este modelo no está disponible ahora para este agente.",
   "error.agent.memorySourceAccount": "Primero inicia sesión en la app de memoria para este agente.",
+  "error.agent.memorySourceKey":
+    "El servidor de memoria rechazó la clave de API. Comprueba la clave y vuelve a intentarlo.",
+  "error.agent.memorySourceUnreachable":
+    "El servidor de memoria no respondió. Comprueba la dirección y que el servidor esté en marcha.",
 } as const satisfies PartialTranslation<typeof source>;

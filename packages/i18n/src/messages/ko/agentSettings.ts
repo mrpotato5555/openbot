@@ -257,6 +257,18 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent}이(가) {name} 계정에 메모리를 저장하고 찾아요. 에이전트마다 각자 로그인해요. OpenBot이 저장한 메모리는 그대로 남아요.",
   "agentSettings.memorySource.readFailed": "메모리 설정을 읽지 못했어요.",
+  "agentSettings.memorySource.platform": "로그인",
+  "agentSettings.memorySource.selfHosted": "셀프 호스팅",
+  "agentSettings.memorySource.selfHostedValue": "셀프 호스팅 · {host}",
+  "agentSettings.memorySource.selfHostedTitle": "{name} 연결",
+  "agentSettings.memorySource.selfHostedDescription":
+    "{name} 플랫폼 대신 직접 운영하는 {name} 서버를 사용한다. OpenBot은 서버 주소와 키를 이 컴퓨터에 보관한다.",
+  "agentSettings.memorySource.serverUrl": "서버 URL",
+  "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.apiKey": "API 키",
+  "agentSettings.memorySource.apiKeyHint": "서버에 인증이 없으면 비워 둔다.",
+  "agentSettings.memorySource.connect": "연결",
+  "agentSettings.memorySource.connecting": "연결 중",
   "agentSettings.browserProfile.label": "브라우저 프로필",
   "agentSettings.browserProfile.shared": "공유",
   "agentSettings.browserProfile.agent": "이 에이전트만",
