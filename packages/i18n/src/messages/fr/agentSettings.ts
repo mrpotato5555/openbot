@@ -283,6 +283,7 @@ export const messages = {
     "Utilise ton propre serveur {name} au lieu de la plateforme {name}. OpenBot garde l'adresse du serveur et la clé sur cet ordinateur.",
   "agentSettings.memorySource.serverUrl": "URL du serveur",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "Indique l'adresse du serveur.",
   "agentSettings.memorySource.apiKey": "Clé API",
   "agentSettings.memorySource.apiKeyHint": "Laisse vide si le serveur n'a pas d'authentification.",
   "agentSettings.memorySource.connect": "Connecter",

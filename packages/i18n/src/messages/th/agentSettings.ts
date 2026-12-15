@@ -255,6 +255,7 @@ export const messages = {
     "ใช้เซิร์ฟเวอร์ {name} ของคุณเองแทนแพลตฟอร์ม {name} OpenBot เก็บที่อยู่เซิร์ฟเวอร์และคีย์ไว้ในคอมพิวเตอร์นี้",
   "agentSettings.memorySource.serverUrl": "URL ของเซิร์ฟเวอร์",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "ป้อนที่อยู่เซิร์ฟเวอร์",
   "agentSettings.memorySource.apiKey": "คีย์ API",
   "agentSettings.memorySource.apiKeyHint": "เว้นว่างไว้เมื่อเซิร์ฟเวอร์ไม่มีการยืนยันตัวตน",
   "agentSettings.memorySource.connect": "เชื่อมต่อ",

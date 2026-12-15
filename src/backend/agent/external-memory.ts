@@ -177,7 +177,7 @@ export const handleExternalMemoryTool = Effect.fn("ExternalMemory.handleTool")(f
   }
   const config = servers?.list().find((candidate) => candidate.id === source.mcpServerId);
   const signedIn = servers?.signIns().some((state) => state.mcpServerId === source.mcpServerId && state.signedIn);
-  if (!servers || !config?.enabled || !signedIn)
+  if (!servers || !config?.enabled || (!signedIn && source.selfHosted === undefined))
     return openBotToolFailure(sourceText("error.backend.memorySourceSignedOut", { name }));
   const call = requestCall(request);
   if ("contentItems" in call) return call;

@@ -270,6 +270,7 @@ export const messages = {
     "使用你自己的 {name} 伺服器，而不是 {name} 平台。OpenBot 會把伺服器地址和金鑰儲存在這台電腦上。",
   "agentSettings.memorySource.serverUrl": "伺服器 URL",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "請輸入伺服器地址。",
   "agentSettings.memorySource.apiKey": "API 金鑰",
   "agentSettings.memorySource.apiKeyHint": "伺服器沒有身份驗證時留空。",
   "agentSettings.memorySource.connect": "連線",

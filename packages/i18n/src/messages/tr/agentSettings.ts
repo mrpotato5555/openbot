@@ -276,6 +276,7 @@ export const messages = {
     "{name} platformu yerine kendi {name} sunucunu kullan. OpenBot sunucu adresini ve anahtarı bu bilgisayarda tutar.",
   "agentSettings.memorySource.serverUrl": "Sunucu adresi",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "Sunucu adresini gir.",
   "agentSettings.memorySource.apiKey": "API anahtarı",
   "agentSettings.memorySource.apiKeyHint": "Sunucuda kimlik doğrulama yoksa boş bırak.",
   "agentSettings.memorySource.connect": "Bağlan",

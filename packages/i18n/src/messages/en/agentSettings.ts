@@ -277,6 +277,7 @@ export const messages = defineMessages("agentSettings", {
     "Use your own {name} server instead of the {name} platform. OpenBot keeps the server address and the key on this computer.",
   "agentSettings.memorySource.serverUrl": "Server URL",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "Enter the server address.",
   "agentSettings.memorySource.apiKey": "API key",
   "agentSettings.memorySource.apiKeyHint": "Leave empty when the server has no authentication.",
   "agentSettings.memorySource.connect": "Connect",

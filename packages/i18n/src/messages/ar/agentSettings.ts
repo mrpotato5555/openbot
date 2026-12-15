@@ -333,6 +333,7 @@ export const messages = {
     "استخدم خادم {name} الخاص بك بدل منصة {name}. يحفظ OpenBot عنوان الخادم والمفتاح على هذا الكمبيوتر.",
   "agentSettings.memorySource.serverUrl": "عنوان الخادم",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "أدخل عنوان الخادم.",
   "agentSettings.memorySource.apiKey": "مفتاح API",
   "agentSettings.memorySource.apiKeyHint": "اتركه فارغاً عندما لا يتطلب الخادم مصادقة.",
   "agentSettings.memorySource.connect": "توصيل",

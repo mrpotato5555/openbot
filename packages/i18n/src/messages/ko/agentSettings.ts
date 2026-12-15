@@ -265,6 +265,7 @@ export const messages = {
     "{name} 플랫폼 대신 직접 운영하는 {name} 서버를 사용한다. OpenBot은 서버 주소와 키를 이 컴퓨터에 보관한다.",
   "agentSettings.memorySource.serverUrl": "서버 URL",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "서버 주소를 입력한다.",
   "agentSettings.memorySource.apiKey": "API 키",
   "agentSettings.memorySource.apiKeyHint": "서버에 인증이 없으면 비워 둔다.",
   "agentSettings.memorySource.connect": "연결",

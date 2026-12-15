@@ -1421,6 +1421,20 @@
   padding: var(--openbot-space-2) var(--openbot-space-3);
 }
 
+.agent-memory-source-connect {
+  display: grid;
+  gap: var(--openbot-space-4);
+}
+
+.agent-memory-source-connect .ui-sliding-tabs {
+  margin-bottom: var(--openbot-space-2);
+}
+
+.agent-memory-source-connect .ui-sliding-tabs-content {
+  display: grid;
+  gap: var(--openbot-space-3);
+}
+
 .agent-session-setting > .agent-session-setting-notes {
   padding-top: 0;
 }

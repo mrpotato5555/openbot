@@ -327,7 +327,9 @@ export function createAgentHostSettings({
     if (selfHosted) {
       const address = agentMemorySelfHostedUrl(memory, selfHosted.url);
       if (memory === "hindsight") {
-        const saved = agents.listMcpServers().find((candidate) => candidate.id === mcpServerId);
+        const saved = agents
+          .listMcpServers()
+          .find((candidate) => candidate.id === agentMemoryAppServerId(memory, agentId));
         const config = agentMemoryAppConfig(memory, agentId, address);
         const previousKey = saved?.headers.find((header) => header.key.toLowerCase() === "authorization")?.value;
         const nextKey =

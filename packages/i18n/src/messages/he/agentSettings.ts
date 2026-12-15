@@ -280,6 +280,7 @@ export const messages = {
     "השתמש בשרת {name} שלך במקום בפלטפורמת {name}. OpenBot שומר את כתובת השרת ואת המפתח במחשב הזה.",
   "agentSettings.memorySource.serverUrl": "כתובת השרת",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "הזן את כתובת השרת.",
   "agentSettings.memorySource.apiKey": "מפתח API",
   "agentSettings.memorySource.apiKeyHint": "השאר ריק כשהשרת אינו דורש אימות.",
   "agentSettings.memorySource.connect": "חיבור",

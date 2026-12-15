@@ -200,8 +200,14 @@ export function AgentMemorySourceRows(props: {
   }
   async function connectSelfHosted() {
     const app = state.signingIn;
+    if (!app || state.busy) return;
     const url = state.url.trim();
-    if (!app || !url || state.busy) return;
+    if (!url) {
+      setState((s) => {
+        s.error = t("agentSettings.memorySource.serverUrlRequired");
+      });
+      return;
+    }
     const apiKey = state.apiKey.trim();
     const saved = await save(async (api, agentId) =>
       api.update({ agentId, memory: app, selfHosted: { url, ...(apiKey ? { apiKey } : {}) } }),
@@ -337,72 +343,76 @@ export function AgentMemorySourceRows(props: {
         dismissWhilePending
         error={state.signingIn !== null ? (state.error ?? undefined) : undefined}
         onCancel={cancelSignIn}
-        onConfirm={() => (state.mode === "self-hosted" ? void connectSelfHosted() : void signIn())}
+        onConfirm={() => (state.mode === "self-hosted" ? connectSelfHosted() : signIn())}
       >
-        <SlidingTabs.Root
-          value={state.mode}
-          onChange={(value) => {
-            if (value !== "platform" && value !== "self-hosted") return;
-            setState((s) => {
-              s.mode = value;
-              s.error = null;
-            });
-          }}
-        >
-          <SlidingTabs.List aria-label={t("agentSettings.memorySource.title")}>
-            <SlidingTabs.Trigger value="platform">{t("agentSettings.memorySource.platform")}</SlidingTabs.Trigger>
-            <SlidingTabs.Trigger value="self-hosted">{t("agentSettings.memorySource.selfHosted")}</SlidingTabs.Trigger>
-          </SlidingTabs.List>
-          <SlidingTabs.ContentSlot>
-            <SlidingTabs.Content value="platform">
-              <Show when={relay()} keyed>
-                {(waitingRelay) => (
-                  <>
-                    <McpSignInRelayControls
-                      page={waitingRelay.page}
-                      onOpen={waitingRelay.open}
-                      onPaste={waitingRelay.paste}
-                    />
-                    <Show when={props.hostName}>{(hostName) => <McpSignInPageNote hostName={hostName()} />}</Show>
-                  </>
-                )}
-              </Show>
-            </SlidingTabs.Content>
-            <SlidingTabs.Content value="self-hosted">
-              <Field label={t("agentSettings.memorySource.serverUrl")}>
-                <Input
-                  value={state.url}
-                  placeholder={t("agentSettings.memorySource.serverUrlPlaceholder")}
-                  disabled={state.busy}
-                  autocomplete="off"
-                  spellcheck={false}
-                  onValueChange={(value) =>
-                    setState((s) => {
-                      s.url = value;
-                    })
-                  }
-                />
-              </Field>
-              <Field
-                label={t("agentSettings.memorySource.apiKey")}
-                description={t("agentSettings.memorySource.apiKeyHint")}
-              >
-                <Input
-                  type="password"
-                  value={state.apiKey}
-                  disabled={state.busy}
-                  autocomplete="off"
-                  spellcheck={false}
-                  onValueChange={(value) =>
-                    setState((s) => {
-                      s.apiKey = value;
-                    })
-                  }
-                />
-              </Field>
-            </SlidingTabs.Content>
-          </SlidingTabs.ContentSlot>
-        </SlidingTabs.Root>
+        <div class="agent-memory-source-connect">
+          <SlidingTabs.Root
+            value={state.mode}
+            onChange={(value) => {
+              if (value !== "platform" && value !== "self-hosted") return;
+              setState((s) => {
+                s.mode = value;
+                s.error = null;
+              });
+            }}
+          >
+            <SlidingTabs.List aria-label={t("agentSettings.memorySource.title")}>
+              <SlidingTabs.Trigger value="platform">{t("agentSettings.memorySource.platform")}</SlidingTabs.Trigger>
+              <SlidingTabs.Trigger value="self-hosted">
+                {t("agentSettings.memorySource.selfHosted")}
+              </SlidingTabs.Trigger>
+            </SlidingTabs.List>
+            <SlidingTabs.ContentSlot>
+              <SlidingTabs.Content value="platform">
+                <Show when={relay()} keyed>
+                  {(waitingRelay) => (
+                    <>
+                      <McpSignInRelayControls
+                        page={waitingRelay.page}
+                        onOpen={waitingRelay.open}
+                        onPaste={waitingRelay.paste}
+                      />
+                      <Show when={props.hostName}>{(hostName) => <McpSignInPageNote hostName={hostName()} />}</Show>
+                    </>
+                  )}
+                </Show>
+              </SlidingTabs.Content>
+              <SlidingTabs.Content value="self-hosted">
+                <Field label={t("agentSettings.memorySource.serverUrl")}>
+                  <Input
+                    value={state.url}
+                    placeholder={t("agentSettings.memorySource.serverUrlPlaceholder")}
+                    disabled={state.busy}
+                    autocomplete="off"
+                    spellcheck={false}
+                    onValueChange={(value) =>
+                      setState((s) => {
+                        s.url = value;
+                      })
+                    }
+                  />
+                </Field>
+                <Field
+                  label={t("agentSettings.memorySource.apiKey")}
+                  description={t("agentSettings.memorySource.apiKeyHint")}
+                >
+                  <Input
+                    type="password"
+                    value={state.apiKey}
+                    disabled={state.busy}
+                    autocomplete="off"
+                    spellcheck={false}
+                    onValueChange={(value) =>
+                      setState((s) => {
+                        s.apiKey = value;
+                      })
+                    }
+                  />
+                </Field>
+              </SlidingTabs.Content>
+            </SlidingTabs.ContentSlot>
+          </SlidingTabs.Root>
+        </div>
       </ConfirmDialog>
     </>
   );

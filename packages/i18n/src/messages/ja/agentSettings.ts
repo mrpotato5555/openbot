@@ -277,6 +277,7 @@ export const messages = {
     "{name} プラットフォームの代わりに自分の {name} サーバーを使う。OpenBot はサーバーのアドレスとキーをこのコンピューターに保存する。",
   "agentSettings.memorySource.serverUrl": "サーバーの URL",
   "agentSettings.memorySource.serverUrlPlaceholder": "http://localhost:8888",
+  "agentSettings.memorySource.serverUrlRequired": "サーバーのアドレスを入力する。",
   "agentSettings.memorySource.apiKey": "API キー",
   "agentSettings.memorySource.apiKeyHint": "サーバーに認証がないときは空のままにする。",
   "agentSettings.memorySource.connect": "接続",
