@@ -3692,8 +3692,7 @@ textarea {
 }
 
 .app-left-column {
-  background:
-    var(--openbot-sidebar-gloss), var(--openbot-glass-gloss), var(--openbot-glass-sheen), var(--openbot-bg-glass);
+  background: var(--openbot-sidebar-gloss), var(--openbot-bg-glass);
   box-shadow:
     inset 0 1px 0 var(--openbot-glass-edge-top),
     var(--openbot-shadow-float-soft);

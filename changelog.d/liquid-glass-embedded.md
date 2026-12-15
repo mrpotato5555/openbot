@@ -10,3 +10,4 @@
 - The glass gains a diagonal gloss layer over every glass surface, with a stronger top sheen, and the compact agent buttons shrink again.
 - The compact sidebar is icon-only and 35% thinner, with 40 px rows, 28 px icons and symmetric margins.
 - The glossy top light belongs to the sidebar background only; the active tab keeps its underline and the header bubbles drop the gloss layer.
+- The sidebar glass stays dark: one narrow top sheen instead of the stacked gloss, sheen and diagonal layers.

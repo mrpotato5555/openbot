@@ -49,9 +49,9 @@
   );
   --openbot-sidebar-gloss: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.22),
-    rgba(255, 255, 255, 0.05) 14%,
-    rgba(255, 255, 255, 0) 34%
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.03) 6%,
+    rgba(255, 255, 255, 0) 20%
   );
   --openbot-bg-canvas-wash: radial-gradient(120% 90% at 50% 0%, rgba(94, 88, 123, 0.16), rgba(10, 10, 12, 0) 60%);
   --openbot-bg-frame-wash: radial-gradient(100% 100% at 50% 0%, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0) 55%);
