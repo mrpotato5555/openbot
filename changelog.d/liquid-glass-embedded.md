@@ -8,4 +8,5 @@
 - The compact sidebar shows each agent's name under a smaller avatar, and its footer keeps only the usage rings stacked vertically with the expand button at the bottom.
 - In the wide sidebar the usage rings share the top footer row with the store, help and settings actions on the right, and the compact sidebar is icon-only again.
 - The glass gains a diagonal gloss layer over every glass surface, with a stronger top sheen, and the compact agent buttons shrink again.
-- The compact sidebar is icon-only and 35% thinner.
+- The compact sidebar is icon-only and 35% thinner, with 40 px rows, 28 px icons and symmetric margins.
+- The glossy top light belongs to the sidebar background only; the active tab keeps its underline and the header bubbles drop the gloss layer.
