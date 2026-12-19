@@ -32,6 +32,8 @@ files:
   - "!node_modules/@anthropic-ai/claude-agent-sdk-win32-*/**/*"
   - "!node_modules/effect/src/**/*"
   - "!node_modules/**/*.map"
+  - "!node_modules/**/*.{ts,mts,cts,md,markdown,mdx,flow,tsbuildinfo,h,hh}"
+  - "!node_modules/**/{test,tests,__tests__,__mocks__,docs,examples,samples,benchmark,benchmarks,coverage}/**"
 asarUnpack:
   - out/main/agent-database-host.js
   - out/main/voice-transcription-host.js
