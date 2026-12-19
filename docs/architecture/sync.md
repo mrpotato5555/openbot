@@ -112,9 +112,9 @@ interface SyncHostLog<Viewer> {
    Upserts are new or changed keys. Deletes are only keys in `have` that are not in the view, so a
    client never learns the key of a row that it cannot see. The subscribes that arrive in one
    turn of the event loop share one read for each viewer key (the shared key for a `shared`
-   collection or log). A `changed`, `changedLog`,
-   `changedAll` or `flush` starts a new shared read, so a later subscribe never gets a view from
-   before the change.
+   collection or log). A `changed`, `changedLog` or `changedAll` starts a new shared read, so a
+   later subscribe never gets a view from before the change. A `flush` reads into the shared read
+   of the turn, so a subscribe after it shares its reads.
 2. `changed(name, keys?)` marks a collection. `name` can be a base (all parameters) or a full name.
    With `keys` and a `readKeys`, the hub reads only those keys. Otherwise it reads the full view.
    The hub reads in a microtask, once for each viewer key, diffs with the ledger, and pushes the
