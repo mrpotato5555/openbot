@@ -98,12 +98,28 @@ export default function BrowserFullView(props: BrowserFullViewProps) {
       }
       let frame = 0;
       const measure = () => {
+        if (document.hidden) {
+          frame = 0;
+          return;
+        }
         const surface = surfaceElement;
         setOverlapped(surface !== undefined && menus.some((menu) => menuCoversPage(surface, menu)));
         frame = requestAnimationFrame(measure);
       };
+      const sync = () => {
+        if (document.hidden) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          return;
+        }
+        if (frame === 0) measure();
+      };
       measure();
-      return () => cancelAnimationFrame(frame);
+      document.addEventListener("visibilitychange", sync);
+      return () => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener("visibilitychange", sync);
+      };
     },
   );
 

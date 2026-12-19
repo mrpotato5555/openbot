@@ -1474,12 +1474,19 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
   };
   const [following, setFollowing] = createSignal<string | undefined>();
   let followFrame = 0;
+  let followWake: (() => void) | undefined;
   const stopFollow = () => {
+    if (followWake) document.removeEventListener("visibilitychange", followWake);
+    followWake = undefined;
     if (followFrame) cancelAnimationFrame(followFrame);
     followFrame = 0;
     setFollowing(undefined);
   };
-  onCleanup(() => cancelAnimationFrame(followFrame));
+  onCleanup(() => {
+    if (followWake) document.removeEventListener("visibilitychange", followWake);
+    followWake = undefined;
+    cancelAnimationFrame(followFrame);
+  });
   let fitted = false;
   const moveCamera = (next: Camera, byUser = true) => {
     stopGlide();
@@ -2426,6 +2433,10 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
     let last = performance.now();
     const tick = (now: number) => {
       if (!followedPeer()) return stopFollow();
+      if (document.hidden) {
+        followFrame = 0;
+        return;
+      }
       const elapsed = Math.max(0, now - last);
       last = now;
       followFrame = requestAnimationFrame(tick);
@@ -2443,6 +2454,12 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
       const share = still ? 1 : 1 - Math.exp(-elapsed / FOLLOW_EASE);
       placeCamera({ scale: camera.scale, x: camera.x + dx * share, y: camera.y + dy * share });
     };
+    followWake = () => {
+      if (document.hidden || followFrame !== 0 || following() !== peer.member.id) return;
+      last = performance.now();
+      followFrame = requestAnimationFrame(tick);
+    };
+    document.addEventListener("visibilitychange", followWake);
     followFrame = requestAnimationFrame(tick);
   };
   const toggleFollow = (peer: WorkflowPeer) => (following() === peer.member.id ? stopFollow() : follow(peer));

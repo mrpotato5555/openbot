@@ -110,6 +110,10 @@ function playFilm(
   }
 
   function frame(now: number): void {
+    if (document.hidden) {
+      request = 0;
+      return;
+    }
     request = requestAnimationFrame(frame);
     const atExit = exitTime();
     if (atExit >= 0) {
@@ -123,7 +127,17 @@ function playFilm(
       show(cue.index, cue.face);
     }
   }
+  const sync = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(request);
+      request = 0;
+      return;
+    }
+    if (request === 0) request = requestAnimationFrame(frame);
+  };
   let request = requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", sync);
+  if (document.hidden) sync();
 
   return {
     hopOut() {
@@ -147,6 +161,7 @@ function playFilm(
     },
     stop() {
       cancelAnimationFrame(request);
+      document.removeEventListener("visibilitychange", sync);
       for (const animation of [...intro.map((track) => track.animation), ...breaths, ...exit]) animation.cancel();
     },
   };

@@ -1017,6 +1017,7 @@ export class WaveController {
 
   private scheduleRefresh(eager = false) {
     if (
+      document.hidden ||
       this.destroyed ||
       this.run ||
       this.opts.capture === false ||
@@ -1177,6 +1178,18 @@ export class WaveController {
         this.scheduleRefresh(true);
       },
       passive,
+    );
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (document.hidden) {
+          clearTimeout(this.refreshTimer);
+          this.refreshTimer = 0;
+          return;
+        }
+        if (!this.run) this.rest();
+      },
+      { signal: this.abort.signal },
     );
   }
 }
