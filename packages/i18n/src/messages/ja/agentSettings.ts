@@ -262,6 +262,7 @@ export const messages = {
   "agentSettings.memorySource.openbot": "OpenBot",
   "agentSettings.memorySource.off": "オフ",
   "agentSettings.memorySource.account": "{name} アカウント",
+  "agentSettings.memorySource.connection": "{name} の接続",
   "agentSettings.memorySource.signedIn": "サインイン済み",
   "agentSettings.memorySource.signIn": "サインイン",
   "agentSettings.memorySource.signingIn": "サインイン中",
@@ -280,6 +281,15 @@ export const messages = {
   "agentSettings.memorySource.serverUrlRequired": "サーバーのアドレスを入力する。",
   "agentSettings.memorySource.apiKey": "API キー",
   "agentSettings.memorySource.apiKeyHint": "サーバーに認証がないときは空のままにする。",
+  "agentSettings.memorySource.apiKeySavedHint": "キーは保存済み。空のままにすると保持する。",
+  "agentSettings.memorySource.hindsightUrlHint":
+    "Hindsight サーバーのアドレス。OpenBot は /mcp/ エンドポイントを使う。",
+  "agentSettings.memorySource.mem0UrlHint": "Mem0 サーバーのアドレス。通常は http://localhost:8888。",
+  "agentSettings.memorySource.memoryBank": "メモリーバンク",
+  "agentSettings.memorySource.memoryBankHint":
+    "空のままにするとこのエージェント専用のバンクを使う。同じサーバーとバンクのエージェントは 1 つのアプリを共有する。",
+  "agentSettings.memorySource.test": "テスト",
+  "agentSettings.memorySource.testOk": "接続 OK。",
   "agentSettings.memorySource.connect": "接続",
   "agentSettings.memorySource.connecting": "接続中",
   "agentSettings.browserProfile.label": "ブラウザープロファイル",

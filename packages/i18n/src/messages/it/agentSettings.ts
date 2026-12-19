@@ -282,6 +282,7 @@ export const messages = {
   "agentSettings.memorySource.openbot": "OpenBot",
   "agentSettings.memorySource.off": "Disattivata",
   "agentSettings.memorySource.account": "Account {name}",
+  "agentSettings.memorySource.connection": "Connessione {name}",
   "agentSettings.memorySource.signedIn": "Autenticato",
   "agentSettings.memorySource.signIn": "Accedi",
   "agentSettings.memorySource.signingIn": "Accesso in corso",
@@ -300,6 +301,15 @@ export const messages = {
   "agentSettings.memorySource.serverUrlRequired": "Inserisci l'indirizzo del server.",
   "agentSettings.memorySource.apiKey": "Chiave API",
   "agentSettings.memorySource.apiKeyHint": "Lascia vuoto se il server non ha autenticazione.",
+  "agentSettings.memorySource.apiKeySavedHint": "C'è una chiave salvata. Lascia vuoto per mantenerla.",
+  "agentSettings.memorySource.hindsightUrlHint":
+    "L'indirizzo del tuo server Hindsight. OpenBot usa il suo endpoint /mcp/.",
+  "agentSettings.memorySource.mem0UrlHint": "L'indirizzo del tuo server Mem0, di solito http://localhost:8888.",
+  "agentSettings.memorySource.memoryBank": "Banca di memoria",
+  "agentSettings.memorySource.memoryBankHint":
+    "Lascia vuoto per usare la banca di questo agente. Gli agenti con lo stesso server e la stessa banca condividono un'app.",
+  "agentSettings.memorySource.test": "Prova",
+  "agentSettings.memorySource.testOk": "Connessione OK.",
   "agentSettings.memorySource.connect": "Connetti",
   "agentSettings.memorySource.connecting": "Connessione",
   "agentSettings.browserProfile.label": "Profilo del browser",

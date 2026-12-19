@@ -2329,7 +2329,7 @@ export function readAgentMemorySelfHosted(
 }
 export function updateAgentMemorySelfHosted(
   request: TeamApiRequest,
-  input: { agentId: string; app: AgentMemoryApp; url: string; apiKey?: string },
+  input: { agentId: string; app: AgentMemoryApp; url: string; apiKey?: string; bank?: string; testOnly?: boolean },
 ): Effect.Effect<AgentMemorySourceSettings, TeamAdminRequestError> {
   return adminCall(() =>
     request("POST", AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.update, decodeAgentMemorySourceSettings, {
@@ -2337,6 +2337,8 @@ export function updateAgentMemorySelfHosted(
       app: input.app,
       url: input.url,
       ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
+      ...(input.bank === undefined ? {} : { bank: input.bank }),
+      ...(input.testOnly === true ? { testOnly: true } : {}),
     }),
   );
 }

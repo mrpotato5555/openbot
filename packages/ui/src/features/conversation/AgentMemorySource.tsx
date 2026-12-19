@@ -63,10 +63,12 @@ interface MemorySourceState {
   mode: MemorySourceMode;
   url: string;
   apiKey: string;
+  bank: string;
+  tested: boolean;
 }
 
-function emptyDialog(): Pick<MemorySourceState, "signingIn" | "mode" | "url" | "apiKey" | "error"> {
-  return { signingIn: null, mode: "platform", url: "", apiKey: "", error: null };
+function emptyDialog(): Pick<MemorySourceState, "signingIn" | "mode" | "url" | "apiKey" | "bank" | "tested" | "error"> {
+  return { signingIn: null, mode: "platform", url: "", apiKey: "", bank: "", tested: false, error: null };
 }
 
 export function AgentMemorySourceRows(props: {
@@ -171,6 +173,8 @@ export function AgentMemorySourceRows(props: {
         s.mode = "platform";
         s.url = "";
         s.apiKey = "";
+        s.bank = "";
+        s.tested = false;
         s.error = null;
       });
       return;
@@ -198,24 +202,63 @@ export function AgentMemorySourceRows(props: {
         s.signingIn = null;
       });
   }
+  function selfHostedInput(app: AgentMemoryApp) {
+    const url = state.url.trim();
+    const apiKey = state.apiKey.trim();
+    const bank = app === "hindsight" ? state.bank.trim() : "";
+    return { url, ...(apiKey ? { apiKey } : {}), ...(bank ? { bank } : {}) };
+  }
   async function connectSelfHosted() {
     const app = state.signingIn;
     if (!app || state.busy) return;
-    const url = state.url.trim();
-    if (!url) {
+    if (!state.url.trim()) {
       setState((s) => {
         s.error = t("agentSettings.memorySource.serverUrlRequired");
       });
       return;
     }
-    const apiKey = state.apiKey.trim();
     const saved = await save(async (api, agentId) =>
-      api.update({ agentId, memory: app, selfHosted: { url, ...(apiKey ? { apiKey } : {}) } }),
+      api.update({ agentId, memory: app, selfHosted: selfHostedInput(app) }),
     );
     if (saved)
       setState((s) => {
         s.signingIn = null;
+        s.apiKey = "";
       });
+  }
+  async function testConnection() {
+    const app = state.signingIn;
+    if (!app || state.busy) return;
+    if (!state.url.trim()) {
+      setState((s) => {
+        s.error = t("agentSettings.memorySource.serverUrlRequired");
+      });
+      return;
+    }
+    setState((s) => {
+      s.busy = true;
+      s.error = null;
+      s.tested = false;
+    });
+    try {
+      await props.api.update({
+        agentId: props.agentId,
+        memory: app,
+        selfHosted: selfHostedInput(app),
+        testOnly: true,
+      });
+      setState((s) => {
+        s.tested = true;
+      });
+    } catch (error) {
+      setState((s) => {
+        s.error = errorMessage(error, t("agentSettings.saveFailed"));
+      });
+    } finally {
+      setState((s) => {
+        s.busy = false;
+      });
+    }
   }
   function cancelSignIn() {
     const app = state.signingIn;
@@ -282,7 +325,11 @@ export function AgentMemorySourceRows(props: {
         {(current) => (
           <SettingsLinkRow
             icon={<UserRound aria-hidden="true" />}
-            label={t("agentSettings.memorySource.account", { name: AGENT_MEMORY_APP_NAMES[current()] })}
+            label={
+              selfHosted()
+                ? t("agentSettings.memorySource.connection", { name: AGENT_MEMORY_APP_NAMES[current()] })
+                : t("agentSettings.memorySource.account", { name: AGENT_MEMORY_APP_NAMES[current()] })
+            }
             value={
               selfHosted()
                 ? t("agentSettings.memorySource.selfHostedValue", { host: selfHostedAddress() })
@@ -295,7 +342,9 @@ export function AgentMemorySourceRows(props: {
                 s.signingIn = current();
                 s.mode = selfHosted() ? "self-hosted" : "platform";
                 s.url = selfHosted()?.url ?? "";
+                s.bank = selfHosted()?.bank ?? "";
                 s.apiKey = "";
+                s.tested = false;
                 s.error = null;
               })
             }
@@ -341,6 +390,8 @@ export function AgentMemorySourceRows(props: {
             : t("agentSettings.memorySource.signingIn")
         }
         dismissWhilePending
+        secondaryLabel={state.mode === "self-hosted" ? t("agentSettings.memorySource.test") : undefined}
+        onSecondary={state.mode === "self-hosted" ? () => void testConnection() : undefined}
         error={state.signingIn !== null ? (state.error ?? undefined) : undefined}
         onCancel={cancelSignIn}
         onConfirm={() => (state.mode === "self-hosted" ? connectSelfHosted() : signIn())}
@@ -378,7 +429,14 @@ export function AgentMemorySourceRows(props: {
                 </Show>
               </SlidingTabs.Content>
               <SlidingTabs.Content value="self-hosted">
-                <Field label={t("agentSettings.memorySource.serverUrl")}>
+                <Field
+                  label={t("agentSettings.memorySource.serverUrl")}
+                  description={
+                    state.signingIn === "mem0"
+                      ? t("agentSettings.memorySource.mem0UrlHint")
+                      : t("agentSettings.memorySource.hindsightUrlHint")
+                  }
+                >
                   <Input
                     value={state.url}
                     placeholder={t("agentSettings.memorySource.serverUrlPlaceholder")}
@@ -388,13 +446,37 @@ export function AgentMemorySourceRows(props: {
                     onValueChange={(value) =>
                       setState((s) => {
                         s.url = value;
+                        s.tested = false;
                       })
                     }
                   />
                 </Field>
+                <Show when={state.signingIn === "hindsight"}>
+                  <Field
+                    label={t("agentSettings.memorySource.memoryBank")}
+                    description={t("agentSettings.memorySource.memoryBankHint")}
+                  >
+                    <Input
+                      value={state.bank}
+                      disabled={state.busy}
+                      autocomplete="off"
+                      spellcheck={false}
+                      onValueChange={(value) =>
+                        setState((s) => {
+                          s.bank = value;
+                          s.tested = false;
+                        })
+                      }
+                    />
+                  </Field>
+                </Show>
                 <Field
                   label={t("agentSettings.memorySource.apiKey")}
-                  description={t("agentSettings.memorySource.apiKeyHint")}
+                  description={
+                    selfHosted()?.hasKey
+                      ? t("agentSettings.memorySource.apiKeySavedHint")
+                      : t("agentSettings.memorySource.apiKeyHint")
+                  }
                 >
                   <Input
                     type="password"
@@ -405,10 +487,14 @@ export function AgentMemorySourceRows(props: {
                     onValueChange={(value) =>
                       setState((s) => {
                         s.apiKey = value;
+                        s.tested = false;
                       })
                     }
                   />
                 </Field>
+                <Show when={state.tested}>
+                  <Text role="status">{t("agentSettings.memorySource.testOk")}</Text>
+                </Show>
               </SlidingTabs.Content>
             </SlidingTabs.ContentSlot>
           </SlidingTabs.Root>

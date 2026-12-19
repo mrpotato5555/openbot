@@ -318,7 +318,9 @@ export async function routeAgentMemorySource(
               selfHosted: {
                 url: stringField(body, "url"),
                 ...(body.apiKey === undefined ? {} : { apiKey: stringField(body, "apiKey") }),
+                ...(body.bank === undefined ? {} : { bank: stringField(body, "bank") }),
               },
+              ...(body.testOnly === true ? { testOnly: true } : {}),
             })
           : parseUpdateAgentMemorySourceInput(body);
     } catch (error) {

@@ -37,6 +37,7 @@ import {
   type AttachmentDataInput,
   agentMemoryAppAccountId,
   agentMemoryAppServerId,
+  agentMemorySelfHostedServerId,
   type BitwardenConnectorStatus,
   type CentralAuthUser,
   CHANNEL_CHATS_CAPABILITY,
@@ -9085,6 +9086,7 @@ try {
       json: { agentId: "agent-ada" },
       ...selfHostedV10,
     });
+    const sharedHindsightId = agentMemorySelfHostedServerId("hindsight", "http://127.0.0.1:9999/mcp/");
     const selfHostedSettings = {
       memory: "hindsight",
       account: null,
@@ -9102,7 +9104,7 @@ try {
             memory: true,
             memorySource: {
               app: "hindsight",
-              mcpServerId: hindsightId,
+              mcpServerId: sharedHindsightId,
               selfHosted: { url: "http://127.0.0.1:9999/mcp/", kind: "mcp" },
             },
           },
@@ -9128,8 +9130,8 @@ try {
         isDeepStrictEqual(callsOf("updateAgent").at(-1), [
           { agentId: "agent-ada", memory: false, memorySource: null },
         ]) &&
-        isDeepStrictEqual(callsOf("removeMcpServer").at(-1), [hindsightId]) &&
-        !memorySourceMcpServers.some((config) => config.id === hindsightId),
+        isDeepStrictEqual(callsOf("removeMcpServer").at(-1), [sharedHindsightId]) &&
+        !memorySourceMcpServers.some((config) => config.id === sharedHindsightId),
       [summary(adminOff), summary(builtinOff), callsOf("removeMcpServer")],
     );
     const adminOpenBot = await call("POST", AGENT_MEMORY_SOURCE_ROUTES.update, {

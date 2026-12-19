@@ -17,6 +17,7 @@ import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from 
 
 const EXTERNAL_MEMORY_TEXT_LIMIT = 4_000;
 const EXTERNAL_MEMORY_RESULT_LIMIT = 16_000;
+const MEM0_REST_TIMEOUT_MS = 5 * 60_000;
 
 interface ExternalMemoryCall {
   tool: string;
@@ -78,7 +79,7 @@ function answerText(answer: unknown): string {
 
 function requestCall(request: ExternalMemoryRequest): ExternalMemoryCall | OpenBotToolResponse {
   const { params, agentId, source, redact } = request;
-  const scope = agentMemoryAppAccountId(agentId);
+  const scope = source.selfHosted?.bank ?? agentMemoryAppAccountId(agentId);
   const tools = EXTERNAL_MEMORY_TOOLS[source.app];
   if (params.tool === "search_memories") {
     const parsed = searchMemoriesArguments.safeParse(params.arguments);
@@ -101,8 +102,8 @@ interface Mem0RestCall {
 }
 
 function mem0RestCall(request: ExternalMemoryRequest): Mem0RestCall | OpenBotToolResponse {
-  const { params, agentId, redact } = request;
-  const scope = agentMemoryAppAccountId(agentId);
+  const { params, agentId, source, redact } = request;
+  const scope = source.selfHosted?.bank ?? agentMemoryAppAccountId(agentId);
   if (params.tool === "search_memories") {
     const parsed = searchMemoriesArguments.safeParse(params.arguments);
     if (!parsed.success) return openBotToolFailure(sourceText("error.backend.memorySearchQuery"));
@@ -140,7 +141,7 @@ const runMem0Rest = Effect.fnUntraced(function* (request: ExternalMemoryRequest,
           ...(apiKey ? { "X-API-Key": apiKey } : {}),
         },
         body: JSON.stringify(call.body),
-        signal: signal ?? abort,
+        signal: AbortSignal.any([abort, ...(signal ? [signal] : []), AbortSignal.timeout(MEM0_REST_TIMEOUT_MS)]),
       }),
     catch: (cause) => cause,
   }).pipe(Effect.result);
@@ -170,7 +171,7 @@ export const handleExternalMemoryTool = Effect.fn("ExternalMemory.handleTool")(f
     return openBotToolFailure(
       `Your memory is in ${name}. Only openbot.remember and openbot.search_memories work with it; manage single ${name} memories in ${name}.`,
     );
-  if (source.selfHosted?.kind === "rest") {
+  if (source.app === "mem0" && source.selfHosted?.kind === "rest") {
     const call = mem0RestCall(request);
     if ("contentItems" in call) return call;
     return yield* runMem0Rest(request, call);

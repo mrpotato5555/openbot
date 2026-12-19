@@ -26,7 +26,9 @@ export const AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES = {
 const choice = string(64);
 const account = fields({ mcpServerId: identifier, name: string(200), signedIn: boolean });
 const settings: AdminDecoder = fields({ memory: choice, account: nullable(account) });
-const selfHosted = nullable(fields({ url: string(2_048), kind: oneOf("mcp", "rest"), hasKey: boolean }));
+const selfHosted = nullable(
+  fields({ url: string(2_048), kind: oneOf("mcp", "rest"), hasKey: boolean }, { bank: string(128) }),
+);
 const selfHostedSettings: AdminDecoder = fields({ memory: choice, account: nullable(account), selfHosted });
 
 export const AGENT_MEMORY_SOURCE_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
@@ -39,7 +41,10 @@ export const AGENT_MEMORY_SOURCE_CODECS: ReadonlyMap<string, OptionalRouteCodec>
   [
     AGENT_MEMORY_SOURCE_SELF_HOSTED_ROUTES.update,
     adminRoute(
-      fields({ agentId: identifier, app: oneOf("hindsight", "mem0"), url: string(2_048) }, { apiKey: string(8_192) }),
+      fields(
+        { agentId: identifier, app: oneOf("hindsight", "mem0"), url: string(2_048) },
+        { apiKey: string(8_192), bank: string(128), testOnly: boolean },
+      ),
       selfHostedSettings,
     ),
   ],

@@ -25,11 +25,13 @@ export type AgentMemorySelfHostedKind = "mcp" | "rest";
 export type AgentMemorySelfHosted = {
   url: string;
   kind: AgentMemorySelfHostedKind;
+  bank?: string;
 };
 
 export type AgentMemorySelfHostedInput = {
   url: string;
   apiKey?: string;
+  bank?: string;
 };
 
 export type AgentMemorySelfHostedSettings = AgentMemorySelfHosted & {
@@ -59,9 +61,11 @@ export interface UpdateAgentMemorySourceInput {
   memory: AgentMemoryChoice;
   mcpServerId?: string;
   selfHosted?: AgentMemorySelfHostedInput;
+  testOnly?: boolean;
 }
 
 const ACCOUNT_NAME_LIMIT = 200;
+const BANK_LIMIT = 128;
 
 export function isAgentMemoryApp(value: unknown): value is AgentMemoryApp {
   return isOneOf(AGENT_MEMORY_APPS, value);
@@ -77,8 +81,13 @@ export function isAgentMemorySource(value: unknown): value is AgentMemorySource 
     Object.keys(value).every((key) => key === "app" || key === "mcpServerId" || key === "selfHosted") &&
     isAgentMemoryApp(value.app) &&
     isIdentifier(value.mcpServerId) &&
-    (value.selfHosted === undefined || isAgentMemorySelfHosted(value.selfHosted))
+    (value.selfHosted === undefined ||
+      (isAgentMemorySelfHosted(value.selfHosted) && value.selfHosted.kind === (value.app === "mem0" ? "rest" : "mcp")))
   );
+}
+
+function isBank(value: unknown): value is string {
+  return isBoundedString(value, BANK_LIMIT) && value.trim().length > 0;
 }
 
 function isHttpAddress(value: unknown): value is string {
@@ -92,7 +101,12 @@ function isHttpAddress(value: unknown): value is string {
 }
 
 function isAgentMemorySelfHosted(value: unknown): value is AgentMemorySelfHosted {
-  return isDynamicRecord(value) && isHttpAddress(value.url) && isOneOf(["mcp", "rest"] as const, value.kind);
+  return (
+    isDynamicRecord(value) &&
+    isHttpAddress(value.url) &&
+    isOneOf(["mcp", "rest"] as const, value.kind) &&
+    (value.bank === undefined || isBank(value.bank))
+  );
 }
 
 function isAgentMemorySelfHostedSettings(value: unknown): value is AgentMemorySelfHostedSettings {
@@ -103,7 +117,8 @@ function isAgentMemorySelfHostedInput(value: unknown): value is AgentMemorySelfH
   return (
     isDynamicRecord(value) &&
     isHttpAddress(value.url) &&
-    (value.apiKey === undefined || isBoundedString(value.apiKey, INPUT_LIMITS.mcpHeaderValue))
+    (value.apiKey === undefined || isBoundedString(value.apiKey, INPUT_LIMITS.mcpHeaderValue)) &&
+    (value.bank === undefined || isBank(value.bank))
   );
 }
 
@@ -144,6 +159,42 @@ export function agentMemoryAppAccountId(agentId: string): string {
 
 export function agentMemorySecretName(agentId: string): `openbot:${string}` {
   return `openbot:memory:${agentId}`;
+}
+
+function instanceHash(text: string): string {
+  let first = 0x811c9dc5;
+  let second = 0x01000193;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193) >>> 0;
+    second = Math.imul(second ^ code, 0x85ebca6b) >>> 0;
+  }
+  return `${first.toString(36)}${second.toString(36)}`;
+}
+
+export function agentMemorySelfHostedServerId(app: AgentMemoryApp, url: string, bank?: string): string {
+  return `memory-${app}-${instanceHash(`${url}\u0000${bank ?? ""}`)}`;
+}
+
+export function agentMemorySelfHostedAccountId(app: AgentMemoryApp, url: string, bank?: string): string {
+  return `${app}-${instanceHash(`${url}\u0000${bank ?? ""}`)}`;
+}
+
+export function agentMemorySelfHostedConfig(app: AgentMemoryApp, url: string, bank?: string): McpServerConfig {
+  const account = agentMemorySelfHostedAccountId(app, url, bank);
+  return {
+    id: agentMemorySelfHostedServerId(app, url, bank),
+    name: `${AGENT_MEMORY_APP_NAMES[app]} ${bank || new URL(url).host}`.slice(0, INPUT_LIMITS.mcpServerName),
+    transport: "http",
+    enabled: true,
+    command: "",
+    args: [],
+    env: [],
+    envPassthrough: [],
+    workingDirectory: "",
+    url: mcpAccountUrl(url, account),
+    headers: [],
+  };
 }
 
 export function agentMemoryAppConfig(
@@ -207,7 +258,15 @@ export function decodeAgentMemorySourceSettings(value: unknown): AgentMemorySour
       value.account === null
         ? null
         : { mcpServerId: value.account.mcpServerId, name: value.account.name, signedIn: value.account.signedIn },
-    selfHosted: selfHosted === null ? null : { url: selfHosted.url, kind: selfHosted.kind, hasKey: selfHosted.hasKey },
+    selfHosted:
+      selfHosted === null
+        ? null
+        : {
+            url: selfHosted.url,
+            kind: selfHosted.kind,
+            hasKey: selfHosted.hasKey,
+            ...(selfHosted.bank === undefined ? {} : { bank: selfHosted.bank }),
+          },
   };
 }
 
@@ -218,6 +277,8 @@ export function parseUpdateAgentMemorySourceInput(value: unknown): UpdateAgentMe
     !isAgentMemoryChoice(value.memory) ||
     (value.mcpServerId !== undefined && !isIdentifier(value.mcpServerId)) ||
     (value.selfHosted !== undefined && !isAgentMemorySelfHostedInput(value.selfHosted)) ||
+    (value.testOnly !== undefined && !isBoolean(value.testOnly)) ||
+    (value.testOnly === true && value.selfHosted === undefined) ||
     (value.mcpServerId !== undefined && value.selfHosted !== undefined) ||
     isAgentMemoryApp(value.memory) !== (value.mcpServerId !== undefined || value.selfHosted !== undefined)
   )
@@ -232,7 +293,9 @@ export function parseUpdateAgentMemorySourceInput(value: unknown): UpdateAgentMe
           selfHosted: {
             url: value.selfHosted.url,
             ...(value.selfHosted.apiKey === undefined ? {} : { apiKey: value.selfHosted.apiKey }),
+            ...(value.selfHosted.bank === undefined ? {} : { bank: value.selfHosted.bank.trim() }),
           },
         }),
+    ...(value.testOnly === true ? { testOnly: true } : {}),
   };
 }

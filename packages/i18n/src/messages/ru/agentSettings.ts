@@ -309,6 +309,7 @@ export const messages = {
   "agentSettings.memorySource.openbot": "OpenBot",
   "agentSettings.memorySource.off": "Выключена",
   "agentSettings.memorySource.account": "Аккаунт {name}",
+  "agentSettings.memorySource.connection": "Подключение {name}",
   "agentSettings.memorySource.signedIn": "Вход выполнен",
   "agentSettings.memorySource.signIn": "Войти",
   "agentSettings.memorySource.signingIn": "Вход…",
@@ -327,6 +328,15 @@ export const messages = {
   "agentSettings.memorySource.serverUrlRequired": "Укажи адрес сервера.",
   "agentSettings.memorySource.apiKey": "Ключ API",
   "agentSettings.memorySource.apiKeyHint": "Оставь пустым, если на сервере нет проверки подлинности.",
+  "agentSettings.memorySource.apiKeySavedHint": "Ключ сохранён. Оставь пустым, чтобы сохранить его.",
+  "agentSettings.memorySource.hindsightUrlHint":
+    "Адрес сервера Hindsight. OpenBot использует его конечную точку /mcp/.",
+  "agentSettings.memorySource.mem0UrlHint": "Адрес сервера Mem0, обычно http://localhost:8888.",
+  "agentSettings.memorySource.memoryBank": "Банк памяти",
+  "agentSettings.memorySource.memoryBankHint":
+    "Оставь пустым, чтобы использовать собственный банк этого агента. Агенты с одним сервером и банком делят одно приложение.",
+  "agentSettings.memorySource.test": "Проверить",
+  "agentSettings.memorySource.testOk": "Подключение работает.",
   "agentSettings.memorySource.connect": "Подключить",
   "agentSettings.memorySource.connecting": "Подключение",
   "agentSettings.browserProfile.label": "Профиль браузера",

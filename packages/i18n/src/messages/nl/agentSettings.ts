@@ -259,6 +259,7 @@ export const messages = {
   "agentSettings.memorySource.openbot": "OpenBot",
   "agentSettings.memorySource.off": "Uit",
   "agentSettings.memorySource.account": "{name}-account",
+  "agentSettings.memorySource.connection": "{name}-verbinding",
   "agentSettings.memorySource.signedIn": "Ingelogd",
   "agentSettings.memorySource.signIn": "Inloggen",
   "agentSettings.memorySource.signingIn": "Inloggen…",
@@ -277,6 +278,15 @@ export const messages = {
   "agentSettings.memorySource.serverUrlRequired": "Voer het serveradres in.",
   "agentSettings.memorySource.apiKey": "API-sleutel",
   "agentSettings.memorySource.apiKeyHint": "Laat leeg als de server geen authenticatie heeft.",
+  "agentSettings.memorySource.apiKeySavedHint": "Er is een sleutel opgeslagen. Laat leeg om hem te houden.",
+  "agentSettings.memorySource.hindsightUrlHint":
+    "Het adres van je Hindsight-server. OpenBot gebruikt het /mcp/-eindpunt.",
+  "agentSettings.memorySource.mem0UrlHint": "Het adres van je Mem0-server, meestal http://localhost:8888.",
+  "agentSettings.memorySource.memoryBank": "Geheugenbank",
+  "agentSettings.memorySource.memoryBankHint":
+    "Laat leeg om de eigen bank van deze agent te gebruiken. Agents met dezelfde server en bank delen één app.",
+  "agentSettings.memorySource.test": "Testen",
+  "agentSettings.memorySource.testOk": "Verbinding OK.",
   "agentSettings.memorySource.connect": "Verbinden",
   "agentSettings.memorySource.connecting": "Verbinden",
   "agentSettings.browserProfile.label": "Browserprofiel",
