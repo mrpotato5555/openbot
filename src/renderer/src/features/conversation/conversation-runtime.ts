@@ -14,6 +14,7 @@ import type {
   TestRoutineInput,
   WithdrawFeedbackResult,
 } from "@openbot/contracts/ipc";
+import type { AgentEmailMailboxApi } from "@openbot/ui/features/conversation/AgentEmailMailbox";
 import type { AgentMemorySourceApi } from "@openbot/ui/features/conversation/AgentMemorySource";
 import type { AttachmentMediaSource } from "@openbot/ui/features/conversation/AttachmentCards";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
@@ -127,6 +128,7 @@ export interface ConversationRuntime {
         agentTemplates: AgentTemplatePublishCalls;
         eventRoutines?: EventRoutinesApi | undefined;
         memorySource?: AgentMemorySourceApi | undefined;
+        emailMailbox?: AgentEmailMailboxApi | undefined;
         sessionSettings?:
           | {
               read(agentId: string): Promise<AgentSessionSettings>;

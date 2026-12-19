@@ -347,6 +347,7 @@ type EmailSendPlan =
 export interface EmailToolContext {
   workspacePath: () => string;
   redact: (text: string) => string;
+  preferredAccountId?: string | null;
 }
 
 export class AgentEmailTools {
@@ -374,7 +375,9 @@ export class AgentEmailTools {
       }
       if (tool === "email_mailboxes") {
         const input = mailboxesSchema.safeParse(args ?? {});
-        return input.success ? yield* mailboxesView(email, overview, input.data) : wrongArguments(input.error);
+        return input.success
+          ? yield* mailboxesView(email, overview, input.data, context.preferredAccountId)
+          : wrongArguments(input.error);
       }
       if (tool === "email_organize") {
         const input = organizeSchema.safeParse(args);
@@ -402,7 +405,7 @@ export class AgentEmailTools {
     if (!ready.ready) return { kind: "result", response: ready.response } satisfies EmailSendPlan;
     const input = sendSchema.safeParse(args);
     if (!input.success) return { kind: "result", response: wrongArguments(input.error) } satisfies EmailSendPlan;
-    return yield* this.#plan(ready.email, ready.overview, input.data).pipe(
+    return yield* this.#plan(ready.email, ready.overview, input.data, context.preferredAccountId).pipe(
       Effect.catchIf(isEmailFailure, (failure) =>
         Effect.succeed({
           kind: "result",
@@ -644,7 +647,12 @@ export class AgentEmailTools {
     });
   }
 
-  #plan(email: AgentEmail, overview: EmailOverview, input: z.infer<typeof sendSchema>) {
+  #plan(
+    email: AgentEmail,
+    overview: EmailOverview,
+    input: z.infer<typeof sendSchema>,
+    preferredAccountId?: string | null,
+  ) {
     const handles = this.#handles;
     return Effect.gen(function* () {
       const fail = (message: string) =>
@@ -683,7 +691,9 @@ export class AgentEmailTools {
         if (input.replyAll)
           recipients.cc = merge(recipients.cc, emailReplyAllAddresses(account, messages, [...recipients.to, from]));
       } else {
-        const chosen = input.mailbox ? yield* pickAccount(overview, input.mailbox) : defaultAccount(overview);
+        const chosen = input.mailbox
+          ? yield* pickAccount(overview, input.mailbox)
+          : defaultAccount(overview, preferredAccountId);
         if (!chosen) return fail(NO_MAILBOX);
         account = chosen;
         from = account.address;
@@ -844,8 +854,9 @@ function sameAccount(account: EmailAccount, wanted: string): boolean {
   return account.id === wanted || account.name.trim().toLowerCase() === key;
 }
 
-function defaultAccount(overview: EmailOverview): EmailAccount | undefined {
-  return overview.accounts.find((entry) => entry.id === overview.defaultAccountId) ?? overview.accounts[0];
+function defaultAccount(overview: EmailOverview, preferred?: string | null): EmailAccount | undefined {
+  const chosen = preferred ? overview.accounts.find((entry) => entry.id === preferred) : undefined;
+  return chosen ?? overview.accounts.find((entry) => entry.id === overview.defaultAccountId) ?? overview.accounts[0];
 }
 
 function findFolder(overview: EmailOverview, accountId: string, wanted: string): EmailFolder | undefined {
@@ -1154,10 +1165,15 @@ function withSignature(text: string, signature: string): string {
   return trimmed === "" ? text : `${text}\n\n-- \n${trimmed}`;
 }
 
-function mailboxesView(email: AgentEmail, overview: EmailOverview, input: z.infer<typeof mailboxesSchema>) {
+function mailboxesView(
+  email: AgentEmail,
+  overview: EmailOverview,
+  input: z.infer<typeof mailboxesSchema>,
+  preferred?: string | null,
+) {
   return Effect.gen(function* () {
     const accounts = input.mailbox ? [yield* pickAccount(overview, input.mailbox)] : overview.accounts;
-    const defaultId = defaultAccount(overview)?.id;
+    const defaultId = defaultAccount(overview, preferred)?.id;
     const library = yield* email.templates().pipe(Effect.catchIf(isEmailFailure, () => Effect.succeed(null)));
     const cards = yield* email.signatureCards().pipe(
       Effect.map((list) => new Set(list.cards.map((entry) => entry.signatureId))),

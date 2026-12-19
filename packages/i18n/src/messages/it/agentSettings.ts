@@ -290,6 +290,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} salva e trova le sue memorie nel tuo account {name}. Ogni agente usa il proprio accesso. Le memorie salvate da OpenBot restano.",
   "agentSettings.memorySource.readFailed": "Impossibile leggere l'impostazione della memoria.",
+  "agentSettings.emailMailbox.title": "Casella email",
+  "agentSettings.emailMailbox.default": "Casella predefinita del server",
   "agentSettings.memorySource.platform": "Accedi",
   "agentSettings.memorySource.selfHosted": "Autogestito",
   "agentSettings.memorySource.selfHostedValue": "Autogestito · {host}",

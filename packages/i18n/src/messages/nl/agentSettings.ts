@@ -267,6 +267,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} bewaart en vindt zijn herinneringen in je {name}-account. Elke agent gebruikt een eigen login. Herinneringen die OpenBot bewaarde, blijven.",
   "agentSettings.memorySource.readFailed": "Kan de geheugeninstelling niet lezen.",
+  "agentSettings.emailMailbox.title": "E-mailpostvak",
+  "agentSettings.emailMailbox.default": "Standaardpostvak van de server",
   "agentSettings.memorySource.platform": "Inloggen",
   "agentSettings.memorySource.selfHosted": "Zelf gehost",
   "agentSettings.memorySource.selfHostedValue": "Zelf gehost · {host}",

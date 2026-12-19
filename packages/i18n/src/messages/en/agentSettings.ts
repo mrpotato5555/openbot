@@ -270,6 +270,8 @@ export const messages = defineMessages("agentSettings", {
   "agentSettings.memorySource.signInDescription":
     "{agent} saves and finds its memories in your {name} account. Each agent uses its own sign-in. Memories that OpenBot saved stay.",
   "agentSettings.memorySource.readFailed": "Could not read the memory setting.",
+  "agentSettings.emailMailbox.title": "Email mailbox",
+  "agentSettings.emailMailbox.default": "Server default mailbox",
   "agentSettings.memorySource.platform": "Sign in",
   "agentSettings.memorySource.selfHosted": "Self-hosted",
   "agentSettings.memorySource.selfHostedValue": "Self-hosted · {host}",

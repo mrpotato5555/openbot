@@ -270,6 +270,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} は {name} アカウントにメモリーを保存し、そこから検索します。エージェントごとに個別にサインインします。OpenBot が保存したメモリーは残ります。",
   "agentSettings.memorySource.readFailed": "メモリー設定を読み込めませんでした。",
+  "agentSettings.emailMailbox.title": "メールのメールボックス",
+  "agentSettings.emailMailbox.default": "サーバーの既定のメールボックス",
   "agentSettings.memorySource.platform": "サインイン",
   "agentSettings.memorySource.selfHosted": "セルフホスト",
   "agentSettings.memorySource.selfHostedValue": "セルフホスト · {host}",

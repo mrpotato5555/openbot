@@ -263,6 +263,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} 會在你的 {name} 帳號中儲存和查詢記憶。每個助手使用自己的登入。OpenBot 已儲存的記憶會保留。",
   "agentSettings.memorySource.readFailed": "無法讀取記憶設定。",
+  "agentSettings.emailMailbox.title": "電子郵件電子郵件",
+  "agentSettings.emailMailbox.default": "伺服器預設電子郵件",
   "agentSettings.memorySource.platform": "登入",
   "agentSettings.memorySource.selfHosted": "自託管",
   "agentSettings.memorySource.selfHostedValue": "自託管 · {host}",

@@ -700,6 +700,7 @@ const CODEX_IDLE_SESSION_LIMIT = 1;
 export type AgentUpdate = UpdateAgentInput & {
   ownBrowserSession?: boolean;
   browserProfileId?: string | null;
+  emailAccountId?: string | null;
   additionalFolders?: string[];
   excludedFolders?: string[];
 };

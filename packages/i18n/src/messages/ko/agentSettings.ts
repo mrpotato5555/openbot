@@ -258,6 +258,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent}이(가) {name} 계정에 메모리를 저장하고 찾아요. 에이전트마다 각자 로그인해요. OpenBot이 저장한 메모리는 그대로 남아요.",
   "agentSettings.memorySource.readFailed": "메모리 설정을 읽지 못했어요.",
+  "agentSettings.emailMailbox.title": "이메일 사서함",
+  "agentSettings.emailMailbox.default": "서버 기본 사서함",
   "agentSettings.memorySource.platform": "로그인",
   "agentSettings.memorySource.selfHosted": "셀프 호스팅",
   "agentSettings.memorySource.selfHostedValue": "셀프 호스팅 · {host}",

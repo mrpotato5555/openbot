@@ -261,6 +261,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} 会在你的 {name} 账号中保存和查找记忆。每个助手使用自己的登录。OpenBot 已保存的记忆会保留。",
   "agentSettings.memorySource.readFailed": "无法读取记忆设置。",
+  "agentSettings.emailMailbox.title": "电子邮件邮箱",
+  "agentSettings.emailMailbox.default": "服务器默认邮箱",
   "agentSettings.memorySource.platform": "登录",
   "agentSettings.memorySource.selfHosted": "自托管",
   "agentSettings.memorySource.selfHostedValue": "自托管 · {host}",

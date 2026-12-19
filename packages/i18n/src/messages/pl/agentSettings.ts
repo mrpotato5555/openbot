@@ -307,6 +307,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} zapisuje i wyszukuje swoje wspomnienia na twoim koncie {name}. Każdy agent używa własnego logowania. Wspomnienia zapisane przez OpenBot zostają.",
   "agentSettings.memorySource.readFailed": "Nie udało się odczytać ustawienia pamięci.",
+  "agentSettings.emailMailbox.title": "Skrzynka e-mail",
+  "agentSettings.emailMailbox.default": "Domyślna skrzynka serwera",
   "agentSettings.memorySource.platform": "Zaloguj",
   "agentSettings.memorySource.selfHosted": "Własny hosting",
   "agentSettings.memorySource.selfHostedValue": "Własny hosting · {host}",

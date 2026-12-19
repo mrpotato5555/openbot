@@ -28,6 +28,7 @@ import { SettingsLinkGroup, SettingsLinkRow } from "@openbot/ui/components/Setti
 import type { AgentProfile } from "@openbot/ui/data";
 import type { BrowserProfileSelectProfile } from "@openbot/ui/features/browser/BrowserProfileSelect";
 import { browserProfileProxyNames } from "@openbot/ui/features/browser/BrowserProxies";
+import { type AgentEmailMailboxApi, AgentEmailMailboxRow } from "@openbot/ui/features/conversation/AgentEmailMailbox";
 import {
   type AgentInstructionsCalls,
   AgentInstructionsView,
@@ -61,6 +62,7 @@ import { AgentSkillsModal, type AgentSkillsMode, type SkillDetail } from "./Agen
 import { agentCheckInOn, setAgentCheckIn } from "./agent-check-in";
 import { conversationPort, type SharedTableCalls } from "./conversation-port";
 import type { AgentNotificationLevelCalls, ConversationRuntime } from "./conversation-runtime";
+import { desktopEmailMailboxApi } from "./email-mailbox-port";
 import { type AgentMemoriesApi, agentMemoriesPort, type MemoriesPort } from "./memories-port";
 import { desktopMemorySourceApi, memorySourcePort } from "./memory-source-port";
 import type { EventRoutinesApi } from "./routine-webhooks-api";
@@ -174,6 +176,10 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
     if (!props.memorySourceEditable) return undefined;
     if (props.remoteClient) return props.adminCalls?.memorySource;
     return desktopMemorySourceApi(memorySourcePort(), props.skillsServerId);
+  });
+  const emailMailbox = createMemo((): AgentEmailMailboxApi | undefined => {
+    if (props.remoteClient) return props.adminCalls?.emailMailbox;
+    return desktopEmailMailboxApi(props.skillsServerId);
   });
   const [panelWidth, setPanelWidth] = createSidePanelWidth();
   const [draft, setDraft] = createStore({
@@ -639,6 +645,15 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
           </Show>
           <Show when={routinesShown() || props.onOpenUsage || props.onOpenApps || props.onPublish}>
             <SettingsLinkGroup inset title={t("agentSettings.groups.does")}>
+              <Show when={emailMailbox()}>
+                {(api) => (
+                  <AgentEmailMailboxRow
+                    agentId={props.agent.id}
+                    current={props.agent.emailAccountId ?? null}
+                    api={api()}
+                  />
+                )}
+              </Show>
               <Show when={routinesShown()}>
                 <div class="agent-settings-switch-row">
                   <span class="settings-link-label">

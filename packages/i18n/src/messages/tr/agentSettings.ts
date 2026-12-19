@@ -269,6 +269,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent}, belleklerini {name} hesabınıza kaydeder ve orada bulur. Her ajan kendi oturumunu kullanır. OpenBot'un kaydettiği bellekler kalır.",
   "agentSettings.memorySource.readFailed": "Bellek ayarı okunamadı.",
+  "agentSettings.emailMailbox.title": "E-posta kutusu",
+  "agentSettings.emailMailbox.default": "Sunucunun varsayılan posta kutusu",
   "agentSettings.memorySource.platform": "Oturum aç",
   "agentSettings.memorySource.selfHosted": "Kendi sunucunda",
   "agentSettings.memorySource.selfHostedValue": "Kendi sunucunda · {host}",

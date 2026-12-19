@@ -8,6 +8,7 @@ import { AGENT_BACKUP_MODELS_CODECS } from "./agent-backup-models-v1";
 import { AGENT_BUILTIN_MEMORY_CODECS } from "./agent-builtin-memory-v1";
 import { AGENT_COLORS_CODECS } from "./agent-colors-v1";
 import { AGENT_DEFAULTS_CODECS } from "./agent-defaults-v1";
+import { AGENT_EMAIL_CODECS } from "./agent-email-v1";
 import { AGENT_FAST_MODE_CODECS } from "./agent-fast-mode-v1";
 import { AGENT_FOLDERS_CODECS } from "./agent-folders-v1";
 import { AGENT_HIDDEN_CODECS } from "./agent-hidden-v1";
@@ -312,6 +313,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...AGENT_FOLDERS_CODECS,
   ...CHANNEL_FOLDERS_CODECS,
   ...AGENT_FAST_MODE_CODECS,
+  ...AGENT_EMAIL_CODECS,
   ...AGENT_SPEED_CODECS,
   ...WATCH_RELAY_CODECS,
   ...CONTEXT_COMPACT_CODECS,

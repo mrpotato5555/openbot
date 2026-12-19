@@ -326,6 +326,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "يحفظ {agent} ذكرياته ويجدها في حساب {name} الخاص بك. يستخدم كل وكيل تسجيل دخول خاصًا به. تبقى الذكريات التي حفظها OpenBot.",
   "agentSettings.memorySource.readFailed": "تعذّرت قراءة إعداد الذاكرة.",
+  "agentSettings.emailMailbox.title": "صندوق البريد الإلكتروني",
+  "agentSettings.emailMailbox.default": "صندوق البريد الافتراضي للخادم",
   "agentSettings.memorySource.platform": "تسجيل الدخول",
   "agentSettings.memorySource.selfHosted": "استضافة ذاتية",
   "agentSettings.memorySource.selfHostedValue": "استضافة ذاتية · {host}",

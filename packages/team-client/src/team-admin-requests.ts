@@ -15,6 +15,7 @@ import {
   type AgentAdminSettings,
   type AgentBrowserProfile,
   type AgentColors,
+  type AgentEmailMailboxSettings,
   type AgentExclusionChange,
   type AgentFolderBrowse,
   type AgentFolderChange,
@@ -72,6 +73,7 @@ import {
   decodeAgentAccessSnapshot,
   decodeAgentAdminSettings,
   decodeAgentBrowserProfile,
+  decodeAgentEmailMailboxSettings,
   decodeAgentExclusionChangeFromMain,
   decodeAgentFolderBrowse,
   decodeAgentFolderChangeFromMain,
@@ -294,6 +296,7 @@ import {
   type UninstallSkillInput,
   type UpdateAgentAdminSettingsInput,
   type UpdateAgentBrowserProfileInput,
+  type UpdateAgentEmailMailboxInput,
   type UpdateAgentMemorySourceInput,
   type UpdateBrowserProfileInput,
   type UpdateCustomProviderInput,
@@ -352,6 +355,7 @@ import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_ACCESS_ROUTES } from "@openbot/contracts/team-protocol/agent-access-v1";
 import { AGENT_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/agent-admin-v1";
 import { AGENT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/agent-colors-v1";
+import { AGENT_EMAIL_ROUTES } from "@openbot/contracts/team-protocol/agent-email-v1";
 import { AGENT_FOLDERS_ROUTES } from "@openbot/contracts/team-protocol/agent-folders-v1";
 import { AGENT_HIDDEN_ROUTES } from "@openbot/contracts/team-protocol/agent-hidden-v1";
 import { AGENT_INSTALL_ROUTES } from "@openbot/contracts/team-protocol/agent-install-v1";
@@ -2339,6 +2343,18 @@ export function updateAgentMemorySelfHosted(
       ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
       ...(input.bank === undefined ? {} : { bank: input.bank }),
       ...(input.testOnly === true ? { testOnly: true } : {}),
+    }),
+  );
+}
+
+export function updateAgentEmailMailbox(
+  request: TeamApiRequest,
+  input: UpdateAgentEmailMailboxInput,
+): Effect.Effect<AgentEmailMailboxSettings, TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", AGENT_EMAIL_ROUTES.update, decodeAgentEmailMailboxSettings, {
+      agentId: input.agentId,
+      emailAccountId: input.emailAccountId,
     }),
   );
 }

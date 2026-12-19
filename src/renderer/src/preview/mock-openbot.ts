@@ -2998,12 +2998,15 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           liveVoice,
           spokenVoice,
           memorySource,
+          emailAccountId,
           ...updates
         } = input;
         const updated: ClientAgentSummary = withAgentVoiceChange(
           { ...current, ...updates },
           { live: liveVoice, spoken: spokenVoice },
         );
+        if (emailAccountId === null) delete updated.emailAccountId;
+        else if (emailAccountId !== undefined) updated.emailAccountId = emailAccountId;
         const flags = { allowAutomation, allowNewChat, quickAcknowledgement };
         for (const key of AGENT_DEFAULT_KEYS) {
           const flag = flags[key];

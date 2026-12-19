@@ -317,6 +317,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} сохраняет и находит свою память в вашем аккаунте {name}. Каждый агент входит отдельно. Память, которую сохранил OpenBot, остаётся.",
   "agentSettings.memorySource.readFailed": "Не удалось прочитать настройку памяти.",
+  "agentSettings.emailMailbox.title": "Почтовый ящик",
+  "agentSettings.emailMailbox.default": "Ящик по умолчанию на сервере",
   "agentSettings.memorySource.platform": "Войти",
   "agentSettings.memorySource.selfHosted": "Свой сервер",
   "agentSettings.memorySource.selfHostedValue": "Свой сервер · {host}",

@@ -248,6 +248,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} จะบันทึกและค้นหาความจำในบัญชี {name} ของคุณ เอเจนต์แต่ละตัวใช้การลงชื่อเข้าใช้ของตนเอง ความจำที่ OpenBot บันทึกไว้ยังคงอยู่",
   "agentSettings.memorySource.readFailed": "อ่านการตั้งค่าความจำไม่ได้",
+  "agentSettings.emailMailbox.title": "กล่องจดหมายอีเมล",
+  "agentSettings.emailMailbox.default": "กล่องจดหมายเริ่มต้นของเซิร์ฟเวอร์",
   "agentSettings.memorySource.platform": "ลงชื่อเข้าใช้",
   "agentSettings.memorySource.selfHosted": "โฮสต์เอง",
   "agentSettings.memorySource.selfHostedValue": "โฮสต์เอง · {host}",

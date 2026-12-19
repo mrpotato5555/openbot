@@ -279,6 +279,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} guarda y busca sus recuerdos en tu cuenta de {name}. Cada agente usa su propio inicio de sesión. Los recuerdos que guardó OpenBot se mantienen.",
   "agentSettings.memorySource.readFailed": "No se pudo leer el ajuste de memoria.",
+  "agentSettings.emailMailbox.title": "Buzón de correo",
+  "agentSettings.emailMailbox.default": "Buzón predeterminado del servidor",
   "agentSettings.memorySource.platform": "Iniciar sesión",
   "agentSettings.memorySource.selfHosted": "Autoalojado",
   "agentSettings.memorySource.selfHostedValue": "Autoalojado · {host}",

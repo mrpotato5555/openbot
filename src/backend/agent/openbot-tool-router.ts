@@ -3050,10 +3050,11 @@ export class OpenBotToolRouter {
         this.#mailbox.turnServesExternalChat(senderAgentId, params.turnId)
       )
         return openBotToolFailure(EMAIL_EXTERNAL_CHAT);
-      const workspace = this.#conversation.requireKnownAgent(senderAgentId).workspacePath;
+      const caller = this.#conversation.requireKnownAgent(senderAgentId);
       return yield* this.#email.handle(params.tool, params.arguments, {
-        workspacePath: () => workspace,
+        workspacePath: () => caller.workspacePath,
         redact: (text) => this.#hooks.redactMcpForAgent(text),
+        preferredAccountId: caller.emailAccountId ?? null,
       });
     }
 

@@ -5,6 +5,7 @@ import {
   parseUpdateAgentBackupModelsInput,
   parseUpdateAgentBuiltinMemoryInput,
   parseUpdateAgentDefaultsInput,
+  parseUpdateAgentEmailMailboxInput,
   parseUpdateAgentFastModeInput,
   parseUpdateAgentHostSettingsInput,
   parseUpdateAgentMemorySourceInput,
@@ -25,6 +26,7 @@ import {
   AGENT_BUILTIN_MEMORY_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-builtin-memory-v1";
 import { AGENT_DEFAULTS_CAPABILITY, AGENT_DEFAULTS_ROUTES } from "@openbot/contracts/team-protocol/agent-defaults-v1";
+import { AGENT_EMAIL_CAPABILITY, AGENT_EMAIL_ROUTES } from "@openbot/contracts/team-protocol/agent-email-v1";
 import {
   AGENT_FAST_MODE_CAPABILITY,
   AGENT_FAST_MODE_ROUTES,
@@ -330,6 +332,33 @@ export async function routeAgentMemorySource(
   } catch (error) {
     if (error instanceof AgentNotFoundError) throw new HttpError(404, error.message);
     if (error instanceof MemorySourceAccountError) throw new HttpError(400, error.message);
+    throw error;
+  }
+}
+
+export async function routeAgentEmail(
+  context: TeamApiRequestContext,
+  admin: TeamApiAdmin | undefined,
+  hiddenAgentIds: ReadonlySet<string>,
+): Promise<RouteOutcome> {
+  const { method, url, capabilities, member, request, json } = context;
+  if (method !== "POST" || url.pathname !== AGENT_EMAIL_ROUTES.update) return "unmatched";
+  const settings = admin?.agentHost;
+  if (!settings || !capabilities.has(AGENT_EMAIL_CAPABILITY))
+    throw new HttpError(400, sourceText("error.team.agentSettingsUnsupported"));
+  requireAdmin(member);
+  const body = await readJson(request);
+  requireVisibleBodyAgent(body, hiddenAgentIds);
+  let input: ReturnType<typeof parseUpdateAgentEmailMailboxInput>;
+  try {
+    input = parseUpdateAgentEmailMailboxInput(body);
+  } catch (error) {
+    throw new HttpError(400, error instanceof Error ? error.message : "Invalid email mailbox.");
+  }
+  try {
+    return json(200, await runCauseEffect(settings.updateEmailMailbox(input)));
+  } catch (error) {
+    if (error instanceof AgentNotFoundError) throw new HttpError(404, error.message);
     throw error;
   }
 }

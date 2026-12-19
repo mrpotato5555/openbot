@@ -2,6 +2,7 @@ import {
   AGENT_MEMORY_APP_NAMES,
   type AgentBackupModelSettings,
   type AgentBuiltinMemorySettings,
+  type AgentEmailMailboxSettings,
   type AgentFastModel,
   type AgentFastModeSettings,
   type AgentHostSettings,
@@ -32,6 +33,7 @@ import {
   isAgentMemoryAppServerId,
   type UpdateAgentBackupModelsInput,
   type UpdateAgentBuiltinMemoryInput,
+  type UpdateAgentEmailMailboxInput,
   type UpdateAgentFastModeInput,
   type UpdateAgentHostSettingsInput,
   type UpdateAgentMemorySourceInput,
@@ -97,6 +99,10 @@ export interface AgentHostSettingsService {
   updateMemorySource(
     input: UpdateAgentMemorySourceInput,
   ): Effect.Effect<AgentMemorySourceSettings, AgentHostSettingsFailure>;
+  readEmailMailbox(agentId: string): AgentEmailMailboxSettings;
+  updateEmailMailbox(
+    input: UpdateAgentEmailMailboxInput,
+  ): Effect.Effect<AgentEmailMailboxSettings, AgentHostSettingsFailure>;
   readFastMode(agentId: string): AgentFastModeSettings;
   updateFastMode(input: UpdateAgentFastModeInput): Effect.Effect<AgentFastModeSettings, AgentHostSettingsFailure>;
   listFastModels(): AgentFastModel[];
@@ -394,6 +400,16 @@ export function createAgentHostSettings({
     yield* removeMemoryConnection(agentId, before, agent.memorySource ?? null);
     return memorySource(agent);
   });
+  const readEmailMailbox = (agentId: string): AgentEmailMailboxSettings => ({
+    emailAccountId: requireAgent(agentId).emailAccountId ?? null,
+  });
+  const updateEmailMailbox = Effect.fn("AgentHostSettings.updateEmailMailbox")(function* ({
+    agentId,
+    emailAccountId,
+  }: UpdateAgentEmailMailboxInput) {
+    const agent = yield* agents.updateAgent({ agentId, emailAccountId }).pipe(toAgentHostSettingsFailure);
+    return { emailAccountId: agent.emailAccountId ?? null };
+  });
   const fastMode = (agent: AgentSummary): AgentFastModeSettings => ({ fastMode: agent.fastMode ?? null });
   const writeFastMode = Effect.fn("AgentHostSettings.writeFastMode")(function* (
     agentId: string,
@@ -437,6 +453,8 @@ export function createAgentHostSettings({
     updateBuiltinMemory: (input) => updateBuiltinMemory(input).pipe(Effect.uninterruptible),
     readMemorySource: (agentId) => memorySource(requireAgent(agentId)),
     updateMemorySource: (input) => updateMemorySource(input).pipe(Effect.uninterruptible),
+    readEmailMailbox,
+    updateEmailMailbox: (input) => updateEmailMailbox(input).pipe(Effect.uninterruptible),
     readFastMode: (agentId) => fastMode(requireAgent(agentId)),
     updateFastMode: (input) => updateFastMode(input).pipe(Effect.uninterruptible),
     listFastModels: () =>

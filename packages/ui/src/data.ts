@@ -290,6 +290,7 @@ export interface AgentProfile {
   memory?: boolean | undefined;
   ownBrowserSession?: boolean | undefined;
   browserProfileId?: string | undefined;
+  emailAccountId?: string | undefined;
   fastMode?: boolean | undefined;
   ultrafast?: boolean | undefined;
   busyMessageMode?: ClientAgentSummary["busyMessageMode"];

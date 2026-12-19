@@ -273,6 +273,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} שומר ומוצא את הזיכרונות שלו בחשבון {name} שלך. כל סוכן משתמש בהתחברות משלו. הזיכרונות ש-OpenBot שמר נשארים.",
   "agentSettings.memorySource.readFailed": "לא ניתן לקרוא את הגדרת הזיכרון.",
+  "agentSettings.emailMailbox.title": "תיבת דואר אלקטרוני",
+  "agentSettings.emailMailbox.default": "תיבת הדואר המוגדרת כברירת מחדל בשרת",
   "agentSettings.memorySource.platform": "התחברות",
   "agentSettings.memorySource.selfHosted": "אירוח עצמי",
   "agentSettings.memorySource.selfHostedValue": "אירוח עצמי · {host}",

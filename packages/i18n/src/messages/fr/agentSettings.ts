@@ -276,6 +276,8 @@ export const messages = {
   "agentSettings.memorySource.signInDescription":
     "{agent} enregistre et retrouve ses souvenirs dans votre compte {name}. Chaque agent utilise sa propre connexion. Les souvenirs enregistrés par OpenBot restent.",
   "agentSettings.memorySource.readFailed": "Impossible de lire le réglage de mémoire.",
+  "agentSettings.emailMailbox.title": "Boîte mail",
+  "agentSettings.emailMailbox.default": "Boîte par défaut du serveur",
   "agentSettings.memorySource.platform": "Se connecter",
   "agentSettings.memorySource.selfHosted": "Auto-hébergé",
   "agentSettings.memorySource.selfHostedValue": "Auto-hébergé · {host}",
