@@ -503,10 +503,12 @@ export class AgentEmailTools {
       const accounts = input.mailbox ? [yield* pickAccount(overview, input.mailbox)] : overview.accounts;
       const tagId = input.tag ? findTag(overview, input.tag) : undefined;
       if (input.tag && !tagId) return openBotToolFailure(`No tag "${input.tag}". Tags: ${tagNames(overview)}.`);
-      const wanted = input.folder ?? "inbox";
+      const tagOnly = input.tag !== undefined && input.folder === undefined;
+      const wanted = input.folder ?? (tagOnly ? "all" : "inbox");
       const failed: string[] = [];
       const scopes = accounts.flatMap((account) => {
-        const folder = findFolder(overview, account.id, wanted);
+        const folder =
+          findFolder(overview, account.id, wanted) ?? (tagOnly ? findFolder(overview, account.id, "inbox") : undefined);
         if (folder) return [{ account, folderPath: folder.path }];
         const problem = account.state === "error" ? `: ${sendErrorText(account.errorCode ?? "server")}` : "";
         failed.push(`${account.address}: no folder "${wanted}"${problem}`);
