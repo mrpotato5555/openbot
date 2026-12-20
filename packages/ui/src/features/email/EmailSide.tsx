@@ -160,28 +160,30 @@ function FolderItems(props: { view: EmailViewState; folder: EmailFolder; parent:
         view={props.view}
         place={{ kind: "folder", accountId: props.folder.accountId, path: props.folder.path }}
       />
-      <DropdownMenu.Separator />
-      <DropdownMenu.Item
-        onSelectAfterClose={() => props.view.startNewFolder(props.folder.accountId, props.folder.path)}
-      >
-        <FolderPlus aria-hidden="true" />
-        {t("email.folders.newInside")}
-      </DropdownMenu.Item>
-      <DropdownMenu.Item onSelectAfterClose={() => props.view.startRename(props.folder.accountId, props.folder.path)}>
-        <Pencil aria-hidden="true" />
-        {t("email.action.rename")}
-      </DropdownMenu.Item>
-      <FolderIconMenu view={props.view} folder={props.folder} />
-      <MoveItems view={props.view} item={folderOrder(props.folder, props.parent)} />
-      <Show when={props.view.folderDeletable(props.folder)}>
+      <Show when={props.folder.role === null}>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
-          class="ui-action-menu-danger"
-          onSelect={() => props.view.model.deleteFolder(props.folder.accountId, props.folder.path)}
+          onSelectAfterClose={() => props.view.startNewFolder(props.folder.accountId, props.folder.path)}
         >
-          <Trash2 aria-hidden="true" />
-          {t("email.folders.delete")}
+          <FolderPlus aria-hidden="true" />
+          {t("email.folders.newInside")}
         </DropdownMenu.Item>
+        <DropdownMenu.Item onSelectAfterClose={() => props.view.startRename(props.folder.accountId, props.folder.path)}>
+          <Pencil aria-hidden="true" />
+          {t("email.action.rename")}
+        </DropdownMenu.Item>
+        <FolderIconMenu view={props.view} folder={props.folder} />
+        <MoveItems view={props.view} item={folderOrder(props.folder, props.parent)} />
+        <Show when={props.view.folderDeletable(props.folder)}>
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item
+            class="ui-action-menu-danger"
+            onSelect={() => props.view.model.deleteFolder(props.folder.accountId, props.folder.path)}
+          >
+            <Trash2 aria-hidden="true" />
+            {t("email.folders.delete")}
+          </DropdownMenu.Item>
+        </Show>
       </Show>
     </>
   );

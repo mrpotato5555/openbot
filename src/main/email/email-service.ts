@@ -419,13 +419,26 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
 
   function rememberIds(accountId: string, listed: readonly ListedMessage[]): void {
     for (const message of listed)
-      listedIds.set(listedKey({ accountId, folderPath: message.folderPath }, message.uid), message.messageId);
+      listedIds.set(
+        listedKey(
+          { accountId, folderPath: message.folderPath },
+          versionValidity(sync.cachedFolders(accountId)?.versions[message.folderPath]),
+          message.uid,
+        ),
+        message.messageId,
+      );
   }
 
   function listedIdsOf(accountId: string, refs: readonly EmailMessageRef[]): string[] | null {
     const ids: string[] = [];
     for (const ref of refs) {
-      const id = listedIds.get(listedKey({ accountId, folderPath: ref.folderPath }, ref.uid));
+      const id = listedIds.get(
+        listedKey(
+          { accountId, folderPath: ref.folderPath },
+          versionValidity(sync.cachedFolders(accountId)?.versions[ref.folderPath]),
+          ref.uid,
+        ),
+      );
       if (id === undefined) return null;
       if (id !== null) ids.push(id);
     }
@@ -551,6 +564,7 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     }
     const listed = yield* Effect.result(sync.folders(accountId));
     if (Result.isSuccess(listed)) return listed.success.folders;
+    states.set(accountId, listed.failure.code);
     return sync.cachedFolders(accountId)?.folders ?? [];
   });
 
@@ -835,6 +849,7 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     const depends = [
       ...new Set([...refFolders, ...(sent === null ? [] : [sent]), ...(drafts === null ? [] : [drafts])]),
     ];
+    if (found.reads.length === 0) return yield* emailError("missing");
     const read = { found, depends };
     const cached: CachedThread = {
       accountId,

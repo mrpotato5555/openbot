@@ -34,7 +34,7 @@ import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { AliasDialog } from "./EmailAliases";
 import { FolderMark, MenuMark, RowTags, SenderMark, TagMark, useEmailTime } from "./EmailParts";
 import { RenameDialog } from "./EmailRename";
-import { EMAIL_FILTER_NAMES, EMAIL_FILTERS, type EmailListItem, senderName } from "./email-model";
+import { EMAIL_ERROR_KEYS, EMAIL_FILTER_NAMES, EMAIL_FILTERS, type EmailListItem, senderName } from "./email-model";
 import type { EmailViewState } from "./email-state";
 
 const PREFETCH_DELAY_MS = 150;
@@ -551,10 +551,34 @@ function EmptyList(props: { view: EmailViewState }) {
   const { t } = useText();
   const filtered = () =>
     props.view.data.query !== "" || props.view.state.filter !== "all" || props.view.state.sender !== null;
+  const problem = () => {
+    const overview = props.view.data.overview;
+    const account = props.view.scopeAccount();
+    if (!overview || !account) return null;
+    if (account.state === "error") return t(EMAIL_ERROR_KEYS[account.errorCode ?? "server"]);
+    const place = props.view.data.place;
+    if (place.kind === "inbox" || place.kind === "unread") {
+      const inbox = overview.folders.some(
+        (folder) => folder.accountId === account.id && folder.role === "inbox" && folder.selectable,
+      );
+      return inbox ? null : t("email.page.loadFailed");
+    }
+    if (place.kind === "folder") {
+      const folder = overview.folders.some(
+        (entry) => entry.accountId === place.accountId && entry.path === place.path && entry.selectable,
+      );
+      return folder ? null : t("email.page.loadFailed");
+    }
+    return null;
+  };
   return (
     <div class="email-empty-list">
-      <Inbox aria-hidden="true" />
-      <p>{filtered() ? t("email.list.noMatch") : t("email.list.empty")}</p>
+      <Show when={problem()} fallback={<Inbox aria-hidden="true" />}>
+        <CircleAlert aria-hidden="true" />
+      </Show>
+      <Show when={problem()} fallback={<p>{filtered() ? t("email.list.noMatch") : t("email.list.empty")}</p>}>
+        {(text) => <p>{text()}</p>}
+      </Show>
       <Show when={filtered()}>
         <Button
           variant="ghost"

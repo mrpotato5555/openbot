@@ -420,6 +420,8 @@ export function createEmailSync<P>(options: EmailSyncOptions<P>, scope: Scope.Sc
         const cached = pages.peek(key);
         readAt = Date.now();
         if (!cached) return loadPage(input);
+        const version = versionOf(input);
+        if (cached.version !== null && version !== null && cached.version !== version) return loadPage(input);
         refreshLater(input.accountId, pages, key, cached, loadPage(input));
         return Effect.succeed(cached.value);
       }),

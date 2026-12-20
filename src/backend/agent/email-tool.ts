@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { basename, extname, isAbsolute, join } from "node:path";
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   canSendFromEmailAddress,
   EMAIL_FOLDER_ROLES,
@@ -54,6 +55,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { redactPostText } from "@openbot/logging";
 import { Effect, Predicate, Result } from "effect";
 import { z } from "zod";
+import { isWithin } from "../workspace-paths";
 import { type OpenBotToolResponse, openBotToolFailure, openBotToolResult } from "./routine-tools";
 
 export interface AgentEmailFailure {
@@ -259,6 +261,12 @@ const sendSchema = z.strictObject({
   template: libraryName.optional().describe("fills design, and subject and text you omit"),
   mailbox: mailbox.optional().describe("mailbox or alias to send from"),
   draft: z.boolean().optional().describe("save in Drafts instead of sending"),
+  draftId: emailId.optional().describe("email id of a saved draft: its fields are the base, and it is sent"),
+  attachments: z
+    .array(z.string().trim().min(1).max(INPUT_LIMITS.path))
+    .max(EMAIL_LIMITS.sendFiles)
+    .optional()
+    .describe("absolute paths of files in your workspace, at most 25 MB in total"),
 });
 
 export const EMAIL_TOOL_DEFINITIONS = [
@@ -300,7 +308,7 @@ export const EMAIL_TOOL_DEFINITIONS = [
   {
     name: "email_send",
     description:
-      "Write new mail or a reply. The user sees the email and presses Send; with draft it goes to Drafts. The mailbox signature is added.",
+      "Write new mail, a reply, or a saved draft. The user sees the email and presses Send; with draft it goes to Drafts. The mailbox signature is added. Attach files of your workspace by their absolute paths.",
     shape: sendSchema.shape,
   },
 ] as const;
@@ -338,6 +346,22 @@ export interface EmailSendCard {
   cc: string[];
   subject: string;
   text: string;
+  attachments: { name: string; size: number }[];
+}
+
+interface ApprovedAttachment {
+  path: string;
+  resolved: string;
+  root: string;
+  name: string;
+  size: number;
+  digest: string;
+}
+
+interface SendApproval {
+  attachments: ApprovedAttachment[];
+  stage: ((paths: readonly string[]) => Effect.Effect<string[], AgentEmailFailure>) | null;
+  staged: string[] | null;
 }
 
 type EmailSendPlan =
@@ -348,10 +372,12 @@ export interface EmailToolContext {
   workspacePath: () => string;
   redact: (text: string) => string;
   preferredAccountId?: string | null;
+  stageFiles?: (paths: readonly string[]) => Effect.Effect<string[], AgentEmailFailure>;
 }
 
 export class AgentEmailTools {
   readonly #handles = new Map<string, Handle>();
+  readonly #approved = new WeakMap<EmailSendInput, SendApproval>();
 
   constructor(readonly email: () => AgentEmail | null) {}
 
@@ -405,7 +431,7 @@ export class AgentEmailTools {
     if (!ready.ready) return { kind: "result", response: ready.response } satisfies EmailSendPlan;
     const input = sendSchema.safeParse(args);
     if (!input.success) return { kind: "result", response: wrongArguments(input.error) } satisfies EmailSendPlan;
-    return yield* this.#plan(ready.email, ready.overview, input.data, context.preferredAccountId).pipe(
+    return yield* this.#plan(ready.email, ready.overview, input.data, context).pipe(
       Effect.catchIf(isEmailFailure, (failure) =>
         Effect.succeed({
           kind: "result",
@@ -418,14 +444,44 @@ export class AgentEmailTools {
   send(letter: EmailSendInput): Effect.Effect<Readonly<Record<string, string>>, { readonly cause: unknown }> {
     const email = this.email();
     if (!email) return Effect.fail({ cause: new Error(sourceText(FAILURE_KEYS.missing)) });
-    return email.send(letter).pipe(
-      Effect.mapError((failure) => ({ cause: new Error(failure.message) })),
-      Effect.flatMap((result) =>
-        result.ok
-          ? Effect.succeed({ status: "sent", from: letter.from, to: letter.to.join(", ") })
-          : Effect.fail({ cause: new Error(sourceText(FAILURE_KEYS[result.error])) }),
-      ),
-    );
+    const approval = this.#approved.get(letter);
+    return Effect.gen({ self: this }, function* () {
+      if ((letter.attachments ?? []).length > 0)
+        return yield* Effect.fail({
+          cause: new Error("Send this email from email_send, so the user can approve its attachments."),
+        });
+      const attachments = approval?.attachments ?? [];
+      yield* verifyAttachments(attachments).pipe(Effect.mapError((cause) => ({ cause })));
+      let outgoing = letter;
+      if (attachments.length > 0) {
+        const stage = approval?.stage;
+        if (!approval || !stage)
+          return yield* Effect.fail({
+            cause: new Error("This OpenBot server cannot attach files to email. Send the files from the Email page."),
+          });
+        let staged = approval.staged;
+        if (staged === null) {
+          staged = yield* stage(attachments.map((entry) => entry.resolved)).pipe(
+            Effect.mapError((failure) => ({ cause: new Error(failure.message) })),
+          );
+          approval.staged = staged;
+        }
+        outgoing = { ...letter, attachments: staged };
+      }
+      const result = yield* email
+        .send(outgoing)
+        .pipe(Effect.mapError((failure) => ({ cause: new Error(failure.message) })));
+      if (!result.ok) return yield* Effect.fail({ cause: new Error(sourceText(FAILURE_KEYS[result.error])) });
+      this.#approved.delete(letter);
+      return {
+        status: "sent",
+        from: letter.from,
+        to: letter.to.join(", "),
+        ...(attachments.length > 0
+          ? { attachments: attachments.map((entry) => `${entry.name} (${fileSize(entry.size)})`).join(", ") }
+          : {}),
+      };
+    });
   }
 
   #ready() {
@@ -435,7 +491,7 @@ export class AgentEmailTools {
       const settings = yield* Effect.result(email.settings());
       if (Result.isFailure(settings) || !settings.success.enabled) return refused(ENABLE_STEPS);
       const overview = yield* Effect.result(email.overview());
-      if (Result.isFailure(overview)) return refused(ENABLE_STEPS);
+      if (Result.isFailure(overview)) return refused(sendErrorText(overview.failure.code));
       if (overview.success.accounts.length === 0) return refused(NO_MAILBOX);
       return { ready: true, email, overview: overview.success } as const;
     });
@@ -447,13 +503,22 @@ export class AgentEmailTools {
       const accounts = input.mailbox ? [yield* pickAccount(overview, input.mailbox)] : overview.accounts;
       const tagId = input.tag ? findTag(overview, input.tag) : undefined;
       if (input.tag && !tagId) return openBotToolFailure(`No tag "${input.tag}". Tags: ${tagNames(overview)}.`);
+      const wanted = input.folder ?? "inbox";
+      const failed: string[] = [];
       const scopes = accounts.flatMap((account) => {
-        const folder = findFolder(overview, account.id, input.folder ?? "inbox");
-        return folder ? [{ account, folderPath: folder.path }] : [];
+        const folder = findFolder(overview, account.id, wanted);
+        if (folder) return [{ account, folderPath: folder.path }];
+        const problem = account.state === "error" ? `: ${sendErrorText(account.errorCode ?? "server")}` : "";
+        failed.push(`${account.address}: no folder "${wanted}"${problem}`);
+        return [];
       });
       if (scopes.length === 0) {
         const names = folderNames(overview, accounts[0]?.id ?? "");
-        return openBotToolFailure(`No folder "${input.folder ?? "inbox"}". Folders: ${names}.`);
+        return openBotToolFailure(
+          names === ""
+            ? `${failed.join(". ")}. No folders are known for this mailbox: it is not synced. Open the Email page and check the mailbox connection.`
+            : `${failed.join(". ")}. Folders: ${names}.`,
+        );
       }
       const positions = input.cursor ? readCursor(input.cursor) : null;
       if (input.cursor && !positions) return openBotToolFailure("The cursor is not valid. Search again without it.");
@@ -470,7 +535,6 @@ export class AgentEmailTools {
         ...(flag ? { flag } : {}),
       };
       const limit = input.limit ?? FIND_DEFAULT;
-      const failed: string[] = [];
       const shown: { stream: Stream; thread: EmailThreadSummary }[] = [];
       let live = streams;
       for (let rounds = 0; shown.length < limit; ) {
@@ -519,7 +583,7 @@ export class AgentEmailTools {
       const cursor = next.length > 0 ? writeCursor(next) : null;
       return openBotToolResult({
         threads,
-        ...(threads.length === 0 ? { note: "No mail matches." } : {}),
+        ...(threads.length === 0 && failed.length === 0 ? { note: "No mail matches." } : {}),
         ...(cursor ? { next: cursor } : {}),
         ...(failed.length > 0 ? { failed } : {}),
       });
@@ -647,32 +711,55 @@ export class AgentEmailTools {
     });
   }
 
-  #plan(
-    email: AgentEmail,
-    overview: EmailOverview,
-    input: z.infer<typeof sendSchema>,
-    preferredAccountId?: string | null,
-  ) {
+  #plan(email: AgentEmail, overview: EmailOverview, input: z.infer<typeof sendSchema>, context: EmailToolContext) {
     const handles = this.#handles;
+    const approved = this.#approved;
     return Effect.gen(function* () {
       const fail = (message: string) =>
         ({ kind: "result", response: openBotToolFailure(message) }) satisfies EmailSendPlan;
-      const to = cleanAddresses(input.to ?? []);
-      const cc = cleanAddresses(input.cc ?? []);
+      const requested = input.attachments ?? [];
+      if (input.draft && requested.length > 0)
+        return fail("A saved draft cannot keep attachments. Send the email, or remove the attachments.");
+      const attachments = yield* approveAttachments(context.workspacePath, requested);
+      let base: EmailMessage | null = null;
+      let draftRef: EmailMessageRef | null = null;
+      let draftAccount: EmailAccount | null = null;
+      if (input.draftId) {
+        const handle = handles.get(input.draftId);
+        if (!handle) return fail(UNKNOWN_ID);
+        const found = overview.accounts.find((entry) => entry.id === handle.accountId);
+        if (!found) return fail(UNKNOWN_ID);
+        const thread = yield* email.thread({ accountId: found.id, refs: handle.refs, drafts: true });
+        const saved = thread.messages.filter((message) => message.draft === true).at(-1);
+        if (!saved) return fail("No saved draft in this conversation. Find it in Drafts with email_find.");
+        base = saved;
+        draftRef = saved.ref;
+        draftAccount = found;
+      }
+      const to = cleanAddresses(input.to ?? base?.to.map((person) => person.address) ?? []);
+      const cc = cleanAddresses(input.cc ?? base?.cc.map((person) => person.address) ?? []);
       const wrong = [...to.wrong, ...cc.wrong];
       if (wrong.length > 0) return fail(`Not email addresses: ${wrong.join(", ")}.`);
       const library = yield* email.templates().pipe(Effect.catchIf(isEmailFailure, () => Effect.succeed(null)));
       const template = input.template && library ? findTemplate(library, input.template) : undefined;
       if (input.template && !template)
         return fail(`No template "${input.template}". Templates: ${libraryNames(library?.templates ?? [])}.`);
-      const body = input.text ?? template?.text.trim() ?? "";
+      const body = input.text ?? base?.text ?? template?.text.trim() ?? "";
       if (body === "") return fail("Give text.");
+      const textFromDraft = input.text === undefined && base !== null;
       let account: EmailAccount;
       let replyTo: EmailMessageRef | null = null;
-      let subject = input.subject ?? (input.replyTo ? "" : (template?.subject.trim() ?? ""));
+      let subject = input.subject ?? base?.subject ?? (input.replyTo ? "" : (template?.subject.trim() ?? ""));
       let from: string;
       const recipients = { to: to.valid, cc: cc.valid };
-      if (input.replyTo) {
+      if (base && draftAccount) {
+        account = draftAccount;
+        from = canSendFromEmailAddress(account, base.from.address) ? base.from.address : account.address;
+        if (input.replyTo) {
+          replyTo = yield* replyTarget(email, input.replyTo, handles);
+          if (!replyTo) return fail(UNKNOWN_ID);
+        }
+      } else if (input.replyTo) {
         const handle = handles.get(input.replyTo);
         if (!handle) return fail(UNKNOWN_ID);
         const found = overview.accounts.find((entry) => entry.id === handle.accountId);
@@ -693,7 +780,7 @@ export class AgentEmailTools {
       } else {
         const chosen = input.mailbox
           ? yield* pickAccount(overview, input.mailbox)
-          : defaultAccount(overview, preferredAccountId);
+          : defaultAccount(overview, context.preferredAccountId);
         if (!chosen) return fail(NO_MAILBOX);
         account = chosen;
         from = account.address;
@@ -710,7 +797,10 @@ export class AgentEmailTools {
       if (count === 0) return fail("Give to.");
       if (count > EMAIL_LIMITS.sendRecipients)
         return fail(`Send to at most ${EMAIL_LIMITS.sendRecipients} addresses in one email.`);
-      const text = withSignature(redactPostText(body), library ? signatureFor(library, account.id) : "");
+      const text = withSignature(
+        redactPostText(body),
+        textFromDraft || !library ? "" : signatureFor(library, account.id),
+      );
       const letter: EmailSendInput = {
         accountId: account.id,
         from,
@@ -720,6 +810,7 @@ export class AgentEmailTools {
         text,
         replyTo,
         ...(template ? { template: templateStyle(template) } : {}),
+        ...(draftRef ? { draft: draftRef } : {}),
       };
       if (input.draft) {
         const saved = yield* email.saveDraft({
@@ -730,7 +821,7 @@ export class AgentEmailTools {
           subject: letter.subject,
           text: letter.text,
           replyTo: letter.replyTo,
-          replaces: null,
+          replaces: draftRef,
         });
         if (!saved.ok) return fail(sendErrorText(saved.error));
         return {
@@ -743,6 +834,8 @@ export class AgentEmailTools {
           }),
         } satisfies EmailSendPlan;
       }
+      if (attachments.length > 0)
+        approved.set(letter, { attachments, stage: context.stageFiles ?? null, staged: null });
       return {
         kind: "confirm",
         card: {
@@ -751,6 +844,7 @@ export class AgentEmailTools {
           cc: letter.cc,
           subject: letter.subject,
           text,
+          attachments: attachments.map(({ name, size }) => ({ name, size })),
         },
         letter,
       } satisfies EmailSendPlan;
@@ -764,6 +858,10 @@ export function emailSendCardSpec(card: EmailSendCard): UiBlockSpec | null {
     ["status.agent.gmailSend.to", card.to.join(", ")],
     ["status.agent.gmailSend.cc", card.cc.join(", ")],
     ["status.agent.gmailSend.subject", card.subject || sourceText("status.agent.gmailSend.noSubject")],
+    [
+      "status.agent.gmailSend.attachments",
+      card.attachments.map((file) => `${file.name} (${fileSize(file.size)})`).join(", "),
+    ],
   ] as const;
   const fence = "`".repeat(Math.max(3, ...[...card.text.matchAll(/`+/gu)].map((run) => run[0].length + 1)));
   const preview = `${fence}text\n${card.text}\n${fence}`;
@@ -809,6 +907,79 @@ function wrongArguments(error: z.ZodError): OpenBotToolResponse {
 
 function failure(message: string): AgentEmailFailure {
   return { code: "missing", message };
+}
+
+function fileWait<A>(run: () => Promise<A>, message: string): Effect.Effect<A, AgentEmailFailure> {
+  return Effect.tryPromise({ try: run, catch: () => failure(message) });
+}
+
+function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const shown = (value: number) => value.toFixed(1).replace(/\.0$/u, "");
+  if (bytes < 1024 * 1024) return `${shown(bytes / 1024)} KB`;
+  return `${shown(bytes / (1024 * 1024))} MB`;
+}
+
+function approveAttachments(workspacePath: () => string, paths: readonly string[]) {
+  return Effect.gen(function* () {
+    if (paths.length === 0) return [];
+    if (new Set(paths).size !== paths.length) return yield* Effect.fail(failure("Give each attachment file once."));
+    const root = yield* fileWait(() => realpath(workspacePath()), "Your workspace is not there now.");
+    const approved: ApprovedAttachment[] = [];
+    let total = 0;
+    for (const path of paths) {
+      if (!isAbsolute(path))
+        return yield* Effect.fail(failure(`Use the absolute path of the file in your workspace: ${path}`));
+      const resolved = yield* fileWait(() => realpath(path), `The file is not there: ${path}`);
+      if (!isWithin(root, resolved)) return yield* Effect.fail(failure(`The file is outside your workspace: ${path}`));
+      const metadata = yield* fileWait(() => stat(resolved), `The file is not there: ${path}`);
+      if (!metadata.isFile()) return yield* Effect.fail(failure(`The path is not a file: ${path}`));
+      if (total + metadata.size > EMAIL_LIMITS.sendBytes)
+        return yield* Effect.fail(failure(`Use attachments of at most ${fileSize(EMAIL_LIMITS.sendBytes)} in total.`));
+      const bytes = yield* fileWait(() => readFile(resolved), `OpenBot could not read the file: ${path}`);
+      total += bytes.byteLength;
+      if (total > EMAIL_LIMITS.sendBytes)
+        return yield* Effect.fail(failure(`Use attachments of at most ${fileSize(EMAIL_LIMITS.sendBytes)} in total.`));
+      approved.push({
+        path,
+        resolved,
+        root,
+        name: basename(resolved),
+        size: bytes.byteLength,
+        digest: createHash("sha256").update(bytes).digest("hex"),
+      });
+    }
+    return approved;
+  });
+}
+
+function verifyAttachments(approved: readonly ApprovedAttachment[]): Effect.Effect<void, Error> {
+  return Effect.gen(function* () {
+    for (const entry of approved) {
+      const resolved = yield* Effect.tryPromise({
+        try: () => realpath(entry.path),
+        catch: () => new Error(`The attachment is not there now: ${entry.name}. Make the email again.`),
+      });
+      if (resolved !== entry.resolved || !isWithin(entry.root, resolved))
+        return yield* Effect.fail(new Error(`The attachment changed: ${entry.name}. Make the email again.`));
+      const bytes = yield* Effect.tryPromise({
+        try: () => readFile(resolved),
+        catch: () => new Error(`OpenBot could not read the attachment: ${entry.name}.`),
+      });
+      if (bytes.byteLength !== entry.size || createHash("sha256").update(bytes).digest("hex") !== entry.digest)
+        return yield* Effect.fail(
+          new Error(`The attachment changed since the approval: ${entry.name}. Make the email again.`),
+        );
+    }
+  });
+}
+
+function replyTarget(email: AgentEmail, id: string, handles: ReadonlyMap<string, Handle>) {
+  const handle = handles.get(id);
+  if (!handle) return Effect.succeed<EmailMessageRef | null>(null);
+  return email
+    .thread({ accountId: handle.accountId, refs: handle.refs, drafts: true })
+    .pipe(Effect.map((thread) => thread.messages.filter((message) => message.draft !== true).at(-1)?.ref ?? null));
 }
 
 function sendErrorText(code: EmailErrorCode): string {

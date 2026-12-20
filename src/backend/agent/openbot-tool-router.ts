@@ -1551,6 +1551,14 @@ export class OpenBotToolRouter {
     const plan = yield* this.#email.planSend(params.arguments, {
       workspacePath: () => this.#conversation.requireKnownAgent(agentId).workspacePath,
       redact: (text) => this.#hooks.redactMcpForAgent(text),
+      stageFiles: (paths) =>
+        this.#mailbox.prepareAttachments([...paths]).pipe(
+          Effect.map((files) => files.map((file) => file.id)),
+          Effect.mapError((stored) => ({
+            code: "missing",
+            message: stored.cause instanceof Error ? stored.cause.message : sourceText("error.attachment.unavailable"),
+          })),
+        ),
     });
     if (plan.kind === "result") return plan.response;
     const spec = emailSendCardSpec(plan.card);

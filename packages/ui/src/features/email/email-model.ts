@@ -340,6 +340,8 @@ const PLACE_ROLES: Record<EmailSystemPlace, EmailFolderRole[]> = {
 
 const TAGGED_ROLES: ReadonlySet<EmailFolderRole | null> = new Set([null, "inbox", "archive"]);
 
+const UNPLACED_ROLES: ReadonlySet<EmailFolderRole> = new Set(["junk", "trash"]);
+
 function taggedSources(overview: EmailOverview, accountId: string): EmailFolder[] {
   const all = roleFolder(overview, accountId, "all");
   if (all?.selectable) return [all];
@@ -441,10 +443,16 @@ export function folderTree(overview: EmailOverview | null, accountId: string, wi
   const folders = (overview?.folders ?? []).filter((folder) => folder.accountId === accountId);
   const byPath = new Map(folders.map((folder) => [folder.path, folder]));
   const drafts = withDrafts ? emailDraftsFolder(folders, accountId)?.path : undefined;
-  const custom = folders.filter((folder) => folder.role === null && folder.path !== drafts);
+  const custom = folders.filter(
+    (folder) => (folder.role === null || UNPLACED_ROLES.has(folder.role)) && folder.path !== drafts,
+  );
   const shown = new Set<string>();
   for (const folder of custom) {
     if (!folder.selectable) continue;
+    if (folder.role !== null) {
+      shown.add(folder.path);
+      continue;
+    }
     let current: EmailFolder | undefined = folder;
     while (current && current.role === null && !shown.has(current.path)) {
       shown.add(current.path);
